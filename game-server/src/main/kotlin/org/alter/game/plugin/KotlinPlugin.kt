@@ -16,6 +16,7 @@ import org.alter.game.model.container.key.ContainerKey
 import org.alter.game.model.entity.DynamicObject
 import org.alter.game.model.entity.GroundItem
 import org.alter.game.model.entity.Npc
+import org.alter.game.model.entity.Pawn
 import org.alter.game.model.entity.Player
 import org.alter.game.model.shop.PurchasePolicy
 import org.alter.game.model.shop.Shop
@@ -498,6 +499,10 @@ abstract class KotlinPlugin(
      * is handled.
      */
     fun setCombatLogic(logic: (Plugin).() -> Unit) = r.bindCombat(logic)
+
+    fun setCombatTargetCondition(condition: (Pawn, Pawn) -> Boolean) {
+        r.combatTargetCondition = condition
+    }
 
     /**
      * Set the logic to execute when a player levels a skill.

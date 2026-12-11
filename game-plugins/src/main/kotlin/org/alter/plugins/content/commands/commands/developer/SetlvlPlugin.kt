@@ -1,6 +1,7 @@
 package org.alter.plugins.content.commands.commands.developer
 
 import org.alter.api.Skills
+import org.alter.api.ext.calculateAndSetCombatLevel
 import org.alter.api.ext.getCommandArgs
 import org.alter.api.ext.message
 import org.alter.api.ext.player
@@ -42,6 +43,7 @@ class SetlvlPlugin(
             if (skill != -1) {
                 val level = values[1].toInt()
                 player.getSkills().setBaseLevel(skill, level)
+                if (player.isWarrior && Skills.isCombat(skill)) player.calculateAndSetCombatLevel()
             } else {
                 player.message("Could not find skill with identifier: ${values[0]}")
             }

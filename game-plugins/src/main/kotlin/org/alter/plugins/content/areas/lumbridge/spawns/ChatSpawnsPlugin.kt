@@ -17,23 +17,19 @@ class ChatSpawnsPlugin(
         // Will slowly remove stuff from here and move it to the respective NPC plugins
 
         // Outside
-        spawnNpc("npc.donie", 3228, 3222, 0, 10, Direction.SOUTH)
-        spawnNpc("npc.father_aereck", 3243, 3206, 0, 3)
-        spawnNpc("npc.hatius_cosaintus", 3233, 3215, 0, 1)
         spawnNpc("npc.ironman_tutor", 3229, 3228, 0, 1)
-        spawnNpc("npc.lumbridge_guide", 3238, 3220, 0, 0, Direction.WEST)
 
         // Castle - outside
+        spawnNpc("npc.lumbridge_guide", 3222, 3216, 0, 0, Direction.NORTH)
         spawnNpc("npc.perdu", 3230, 3215, 0, 10, Direction.SOUTH)
 
         // Castle - inside
         spawnNpc("npc.banker_2897", 3209, 3222, 2, 0, Direction.SOUTH)
-        spawnNpc("npc.duke_horacio", 3212, 3220, 1, 4, Direction.SOUTH)
 
         // Tutors
-        spawnNpc("npc.melee_combat_tutor", 3220, 3238, 0, 1)
-        spawnNpc("npc.ranged_combat_tutor", 3218, 3238, 0, 1)
-        spawnNpc("npc.magic_combat_tutor", 3216, 3238, 0, 1)
+        spawnNpc("npc.melee_combat_tutor", x = 3217, z = 3222, direction = Direction.EAST)
+        spawnNpc("npc.ranged_combat_tutor", x = 3217, z = 3223, direction = Direction.EAST)
+        spawnNpc("npc.magic_combat_tutor", x = 3217, z = 3224, direction = Direction.EAST)
         spawnNpc("npc.woodsman_tutor", 3228, 3246, 0, 1)
         spawnNpc("npc.smithing_apprentice", 3228, 3254, 0, 1)
 

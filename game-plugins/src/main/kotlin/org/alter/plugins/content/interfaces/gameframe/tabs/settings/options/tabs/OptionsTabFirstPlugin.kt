@@ -47,6 +47,7 @@ class OptionsTabFirstPlugin(
         val HOUSE_OPT_BUTTON = 31
         val BOND_BUTTON = 33
         val ALL_SETTINGS_BUTTON = 32
+        val ALL_SETTINGS_CLOSE_BUTTON = 4
 
         val MUTE_MASTER_SOUND = 79
         val MUTE_MASTER_SOUND_BAR = 90
@@ -73,7 +74,9 @@ class OptionsTabFirstPlugin(
             player.setInterfaceEvents(interfaceId = OptionsTab.SETTINGS_INTERFACE_TAB, component = 84, 1..3, setting = InterfaceEvent.ClickOp1)
             player.setInterfaceEvents(interfaceId = OptionsTab.SETTINGS_INTERFACE_TAB, component = 82, 1..4, setting = InterfaceEvent.ClickOp1)
             player.setInterfaceEvents(interfaceId = OptionsTab.SETTINGS_INTERFACE_TAB, component = 81, 1..5, setting = InterfaceEvent.ClickOp1)
-            player.setInterfaceEvents(interfaceId = OptionsTab.SETTINGS_INTERFACE_TAB, component = 69, 0..21, setting = InterfaceEvent.ClickOp1)
+            for (component in listOf(59, 67, 68, ALL_SETTINGS_BUTTON)) {
+                player.setInterfaceEvents(OptionsTab.SETTINGS_INTERFACE_TAB, component, -1..-1, InterfaceEvent.ClickOp1)
+            }
             player.setInterfaceEvents(
                 interfaceId = OptionsTab.SETTINGS_INTERFACE_TAB,
                 component = SOUND_BAR,
@@ -175,13 +178,13 @@ class OptionsTabFirstPlugin(
             player.toggleVarbit(Varbit.PK_PREVENT_SKULL)
         }
 
-        bind_setting(63) {
+        bind_setting(59) {
             player.setVarbit(Varbit.SETTINGS_TAB_FOCUS, 0)
         }
-        bind_setting(68) {
+        bind_setting(67) {
             player.setVarbit(Varbit.SETTINGS_TAB_FOCUS, 1)
         }
-        bind_setting(69) {
+        bind_setting(68) {
             player.setVarbit(Varbit.SETTINGS_TAB_FOCUS, 2)
         }
         bind_setting(MUSIC_BAR) {
@@ -239,11 +242,25 @@ class OptionsTabFirstPlugin(
         }
 
         bind_setting(ALL_SETTINGS_BUTTON) {
-            player.openInterface(parent = 161, child = 18, interfaceId = 134)
+            player.openInterface(interfaceId = OptionsTab.ALL_SETTINGS_INTERFACE_ID, dest = InterfaceDestination.MAIN_SCREEN)
+            // The revision 228 client binds Escape to the close button's second operation.
+            player.setInterfaceEvents(
+                OptionsTab.ALL_SETTINGS_INTERFACE_ID,
+                ALL_SETTINGS_CLOSE_BUTTON,
+                -1..-1,
+                InterfaceEvent.ClickOp1,
+                InterfaceEvent.ClickOp2,
+            )
             player.setInterfaceEvents(interfaceId = 134, component = 23, range = 0..9, setting = InterfaceEvent.ClickOp1)
             player.setInterfaceEvents(interfaceId = 134, component = 19, range = 0..449, setting = InterfaceEvent.ClickOp1)
             player.setInterfaceEvents(interfaceId = 134, component = 28, range = 0..41, setting = InterfaceEvent.ClickOp1)
             player.setInterfaceEvents(interfaceId = 134, component = 21, range = 0..219, setting = InterfaceEvent.ClickOp1)
+        }
+
+        onButton(OptionsTab.ALL_SETTINGS_INTERFACE_ID, ALL_SETTINGS_CLOSE_BUTTON) {
+            if (player.interfaces.getModal() == OptionsTab.ALL_SETTINGS_INTERFACE_ID) {
+                world.plugins.executeModalClose(player)
+            }
         }
     }
 

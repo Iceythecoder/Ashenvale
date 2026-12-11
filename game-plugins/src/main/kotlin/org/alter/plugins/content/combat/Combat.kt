@@ -43,13 +43,41 @@ object Combat {
         pawn: Pawn,
         target: Pawn,
         combatClass: CombatClass,
-    ): Boolean = canEngage(pawn, target) && getStrategy(combatClass).canAttack(pawn, target)
+    ): Boolean = canAttack(pawn, target, getStrategy(combatClass))
 
     fun canAttack(
         pawn: Pawn,
         target: Pawn,
         strategy: CombatStrategy,
-    ): Boolean = canEngage(pawn, target) && strategy.canAttack(pawn, target)
+    ): Boolean =
+        canEngage(pawn, target) &&
+            NormalNpcCombat.canTarget(pawn, target) &&
+            (pawn !is Player || !pawn.isWarrior || hasAdjacentAttackTile(pawn, target)) &&
+            strategy.canAttack(pawn, target)
+
+    fun hasAdjacentAttackTile(player: Player, target: Pawn): Boolean {
+        val source = player.tile
+        val destination = target.tile
+        if (source.height != destination.height) return false
+
+        val size = target.getSize()
+        val nearestX = source.x.coerceIn(destination.x, destination.x + size - 1)
+        val nearestZ = source.z.coerceIn(destination.z, destination.z + size - 1)
+        if (kotlin.math.abs(source.x - nearestX) + kotlin.math.abs(source.z - nearestZ) != 1) return false
+
+        return player.world.reachStrategy.reached(
+            flags = player.world.collision,
+            level = source.height,
+            srcX = source.x,
+            srcZ = source.z,
+            destX = destination.x,
+            destZ = destination.z,
+            destWidth = size,
+            destLength = size,
+            srcSize = player.getSize(),
+            locShape = -2,
+        )
+    }
 
     fun isAttackDelayReady(pawn: Pawn): Boolean = !pawn.timers.has(ATTACK_DELAY)
 
@@ -57,7 +85,8 @@ object Combat {
         pawn: Pawn,
         target: Pawn,
     ) {
-        pawn.timers[ATTACK_DELAY] = CombatConfigs.getAttackDelay(pawn)
+        NormalNpcCombat.recordAttack(pawn, target)
+        pawn.timers[ATTACK_DELAY] = if (pawn is Player) RapidStrike.attackDelay(pawn) else CombatConfigs.getAttackDelay(pawn)
         target.timers[ACTIVE_COMBAT_TIMER] = 17 // 10,2 seconds
         pawn.attr[BOLT_ENCHANTMENT_EFFECT] = false
 
@@ -240,7 +269,7 @@ object Combat {
             if (!target.isSpawned()) {
                 return false
             }
-            if (!target.def.isAttackable() || target.combatDef.hitpoints == -1) {
+            if (!target.isAttackable || target.combatDef.hitpoints == -1) {
                 (pawn as? Player)?.message("You can't attack this npc.")
                 return false
             }

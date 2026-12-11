@@ -61,7 +61,7 @@ class PlayerInfo(var player: Player) {
             syncAnimationSet()
         }
         info.setName(player.username)
-        info.setCombatLevel(player.combatLevel)
+        info.setCombatLevel(player.displayedCombatLevel)
         info.setMale(player.appearance.gender == Gender.MALE)
         info.setOverheadIcon(player.prayerIcon)
         info.setSkullIcon(player.skullIcon)

@@ -821,7 +821,17 @@ fun Player.sendWorldMapTile() {
 }
 
 fun Player.sendCombatLevelText() {
-    setVarbit(13027, combatLevel)
+    val level = displayedCombatLevel
+    setVarbit(Varbit.COMBAT_LEVEL_VARBIT, level)
+    runClientScript(CommonClientScripts.COMABT_LEVEL_SUMMARY, 46661634, 46661635, level)
+    avatar.extendedInfo.setCombatLevel(level)
+}
+
+fun Player.resetSkillLevels() {
+    val skills = getSkills()
+    for (skill in 0 until skills.maxSkills) {
+        skills.setBaseLevel(skill, if (skill == Skills.HITPOINTS) 10 else 1)
+    }
 }
 
 fun Player.sendWeaponComponentInformation() {
@@ -870,16 +880,8 @@ fun Player.calculateAndSetCombatLevel(): Boolean {
 
     combatLevel = floor(0.25 * (defence + hitpoints + floor((prayer * 0.50))) + 0.325 * style).toInt()
 
-    val changed = combatLevel != old
-
-    runClientScript(CommonClientScripts.COMABT_LEVEL_SUMMARY, 46661634, 46661635, combatLevel)
-    if (changed) {
-        sendCombatLevelText()
-        avatar.extendedInfo.setCombatLevel(combatLevel)
-        return true
-    }
-
-    return false
+    sendCombatLevelText()
+    return combatLevel != old
 }
 
 // Note: this does not take ground items, that may belong to the player, into account.

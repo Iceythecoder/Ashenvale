@@ -16,6 +16,7 @@ import org.alter.game.model.shop.*
 import org.alter.game.model.timer.*
 import org.alter.game.plugin.*
 import org.alter.plugins.content.combat.isBeingAttacked
+import org.alter.rscm.RSCM.getRSCM
 
 /**
  *  @author <a href="https://github.com/CloudS3c">Cl0ud</a>
@@ -35,6 +36,17 @@ class CowPlugin(
             )
 
         val COW_YELL_DELAY = TimerKey()
+        val rawBeef = getRSCM("item.raw_beef")
+        listOf(
+            "npc.cow", "npc.cow_2791", "npc.cow_2793", "npc.cow_2795",
+            "npc.cow_calf", "npc.cow_calf_2794", "npc.cow_calf_2801",
+            "npc.cow_5842", "npc.cow_6401", "npc.cow_10598",
+        ).forEach { cow ->
+            onNpcDeath(cow) {
+                val owner = npc.attr[KILLER_ATTR]?.get() as? Player
+                world.spawn(GroundItem(rawBeef, 1, npc.tile, owner))
+            }
+        }
 
         cow_npc_list.forEach { cow ->
             onNpcSpawn(npc = cow) {
@@ -86,6 +98,13 @@ class CowPlugin(
                     attackSound = Sound.COW_ATTACK
                     blockSound = Sound.COW_HIT
                     deathSound = Sound.COW_DEATH
+                }
+
+                drops {
+                    always {
+                        add(getRSCM("item.bones"))
+                        add(getRSCM("item.cowhide"))
+                    }
                 }
             }
         }

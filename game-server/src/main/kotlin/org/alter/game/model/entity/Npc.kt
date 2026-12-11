@@ -78,6 +78,11 @@ class Npc private constructor(val id: Int, world: World, val spawnTile: Tile) : 
      */
     lateinit var combatDef: NpcCombatDef
 
+    var attackableOverride: Boolean? = null
+
+    val isAttackable: Boolean
+        get() = attackableOverride ?: def.isAttackable()
+
     /**
      * The [CombatClass] the npc will use on its next attack.
      */

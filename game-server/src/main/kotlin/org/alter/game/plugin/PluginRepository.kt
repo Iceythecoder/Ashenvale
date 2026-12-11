@@ -575,6 +575,8 @@ class PluginRepository(
         worldInitPlugins.forEach { logic -> world.executePlugin(world, logic) }
     }
 
+    internal var combatTargetCondition: (Pawn, Pawn) -> Boolean = { _, _ -> true }
+
     fun bindCombat(plugin: Plugin.() -> Unit) {
         if (combatPlugin != null) {
             logger.error { "Combat plugin is already bound" }

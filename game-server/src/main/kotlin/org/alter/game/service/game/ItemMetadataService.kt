@@ -27,6 +27,13 @@ import java.util.concurrent.TimeUnit
  * @author Tom <rspsmods@gmail.com>
  */
 class ItemMetadataService : Service {
+    private val skillRequirementParams = listOf(
+        ParamMapper.item.PRIMARY_SKILL to ParamMapper.item.PRIMARY_LEVEL,
+        ParamMapper.item.SECONDARY_SKILL to ParamMapper.item.SECONDARY_LEVEL,
+        ParamMapper.item.TERTIARY_SKILL to ParamMapper.item.TERTIARY_LEVEL,
+        ParamMapper.item.QUATERNARY_SKILL to ParamMapper.item.QUATERNARY_LEVEL,
+    )
+
     override fun init(
         server: Server,
         world: World,
@@ -119,22 +126,11 @@ class ItemMetadataService : Service {
 
                 if (def.params?.containsKey(ParamMapper.item.PRIMARY_SKILL) == true) {
                     def.skillReqs = Byte2ByteOpenHashMap().apply {
-                        put(
-                            def.getValidatedParam(ParamMapper.item.PRIMARY_SKILL).toByte(),
-                            def.getValidatedParam(ParamMapper.item.PRIMARY_LEVEL).toByte()
-                        )
-                        put(
-                            def.getValidatedParam(ParamMapper.item.SECONDARY_SKILL).toByte(),
-                            def.getValidatedParam(ParamMapper.item.SECONDARY_LEVEL).toByte()
-                        )
-                        put(
-                            def.getValidatedParam(ParamMapper.item.TERTIARY_SKILL).toByte(),
-                            def.getValidatedParam(ParamMapper.item.TERTIARY_LEVEL).toByte()
-                        )
-                        put(
-                            def.getValidatedParam(ParamMapper.item.QUATERNARY_SKILL).toByte(),
-                            def.getValidatedParam(ParamMapper.item.QUATERNARY_LEVEL).toByte()
-                        )
+                        for ((skillParam, levelParam) in skillRequirementParams) {
+                            if (def.params?.containsKey(skillParam) == true) {
+                                put(def.getValidatedParam(skillParam).toByte(), def.getValidatedParam(levelParam).toByte())
+                            }
+                        }
                     }
                 }
             }

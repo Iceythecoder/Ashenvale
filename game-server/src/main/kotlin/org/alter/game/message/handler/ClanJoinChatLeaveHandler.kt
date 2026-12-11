@@ -12,6 +12,6 @@ class ClanJoinChatLeaveHandler : MessageHandler<FriendChatJoinLeave> {
         client: Client,
         message: FriendChatJoinLeave,
     ) {
-        throw RuntimeException("Unhandled.")
+        client.writeMessage("Friends Chat is currently unavailable.")
     }
 }

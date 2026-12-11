@@ -17,6 +17,7 @@ import org.alter.game.model.timer.*
 import org.alter.game.plugin.*
 import org.alter.plugins.content.items.consumables.food.Foods
 import org.alter.plugins.content.items.food.Food
+import org.alter.rscm.RSCM.getRSCM
 
 class EatingPlugin(
     r: PluginRepository,
@@ -26,12 +27,16 @@ class EatingPlugin(
         
     init {
         Food.values.forEach { food ->
-            onItemOption(item = food.item, option = "eat") {
+            // Revision 228 sends the first inventory item action as button option 2.
+            onItemOption(item = food.item, option = 2) {
                 if (!Foods.canEat(player, food)) {
                     return@onItemOption
                 }
 
-                val inventorySlot = player.getInteractingItemId()
+                val inventorySlot = player.getInteractingSlot()
+                if (inventorySlot !in 0 until player.inventory.capacity ||
+                    player.inventory[inventorySlot]?.id != getRSCM(food.item)
+                ) return@onItemOption
                 if (player.inventory.remove(item = food.item, beginSlot = inventorySlot).hasSucceeded()) {
                     Foods.eat(player, food)
                     if (food.replacement != -1) {

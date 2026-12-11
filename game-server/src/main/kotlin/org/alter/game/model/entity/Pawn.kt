@@ -216,6 +216,7 @@ abstract class Pawn(val world: World) : Entity() {
      * Initiate combat with [target].
      */
     fun attack(target: Pawn) {
+        if (!world.plugins.combatTargetCondition(this, target)) return
         resetInteractions()
         interruptQueues()
         attr[COMBAT_TARGET_FOCUS_ATTR] = WeakReference(target)

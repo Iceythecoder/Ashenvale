@@ -192,6 +192,13 @@ class SkillSet(val maxSkills: Int) {
     }
 
     companion object {
+        const val ATTACK = 0
+        const val DEFENCE = 1
+        const val STRENGTH = 2
+        const val HITPOINTS = 3
+        const val RANGED = 4
+        const val PRAYER = 5
+        const val MAGIC = 6
 
         fun getSkillName(skill: Int) = CacheManager.getEnum(680).getString(skill)
 
@@ -203,7 +210,7 @@ class SkillSet(val maxSkills: Int) {
         /**
          * The maximum level a skill can reach.
          */
-        private const val MAX_LVL = 99
+        const val MAX_LVL = 99
 
         /**
          * The default amount of trainable skills by players.

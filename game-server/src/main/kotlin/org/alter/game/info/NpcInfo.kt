@@ -131,4 +131,8 @@ class NpcInfo(var npc: Npc) {
     fun setAllOpsVisible() {
         info.setAllOpsVisible()
     }
+
+    fun setOnlyAttackOpVisible() {
+        info.setVisibleOps(false, true, false, false, false)
+    }
 }

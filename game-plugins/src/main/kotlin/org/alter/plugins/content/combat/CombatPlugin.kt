@@ -31,6 +31,7 @@ class CombatPlugin(
 ) : KotlinPlugin(r, world, server) {
 
     init {
+        setCombatTargetCondition(NormalNpcCombat::canTarget)
         setCombatLogic {
             pawn.attr[COMBAT_TARGET_FOCUS_ATTR]?.get()?.let { target ->
                 pawn.facePawn(target)
@@ -58,15 +59,23 @@ class CombatPlugin(
     suspend fun cycle(pawn: Pawn, queue: QueueTask): Boolean {
         val target = pawn.getCombatTarget() ?: return false
         val strategy = CombatConfigs.getCombatStrategy(pawn)
-        val attackRange = strategy.getAttackRange(pawn)
+        val warrior = (pawn as? Player)?.takeIf { it.isWarrior }
         var routeLogic = 1
         if (target != pawn.attr[FACING_PAWN_ATTR]?.get()) {
             return false
         }
+        if (!NormalNpcCombat.canTarget(pawn, target) || warrior != null && !Combat.canEngage(warrior, target)) {
+            Combat.reset(pawn)
+            pawn.resetFacePawn()
+            return false
+        }
+        if (handleNormalNpcOverlap(pawn, target)) {
+            return true
+        }
         if (pawn.entityType.isNpc) {
             routeLogic = (pawn as Npc).routeLogic
         }
-        var reached = world.reachStrategy.reached(
+        var reached = if (warrior != null) Combat.hasAdjacentAttackTile(warrior, target) else world.reachStrategy.reached(
             flags = world.collision,
             level = pawn.tile.height,
             srcX = pawn.tile.x ,
@@ -132,7 +141,10 @@ class CombatPlugin(
                 }
             }
         }
-        if (pawn.tile.getDistance(target.tile) <= attackRange + target.getSize()) {
+        if (warrior != null) {
+            if (!reached) return true
+            pawn.stopMovement()
+        } else if (pawn.tile.getDistance(target.tile) <= strategy.getAttackRange(pawn) + target.getSize()) {
             reached = true
             pawn.stopMovement()
         }
@@ -183,5 +195,52 @@ class CombatPlugin(
             }
         }
         return true
+    }
+
+    private fun handleNormalNpcOverlap(pawn: Pawn, target: Pawn): Boolean {
+        val npc: Npc
+        val player: Player
+        when {
+            pawn is Npc && target is Player -> {
+                npc = pawn
+                player = target
+            }
+            pawn is Player && target is Npc -> {
+                npc = target
+                player = pawn
+            }
+            else -> return false
+        }
+        if (npc.id !in NormalNpcList || !overlaps(npc.tile, npc.getSize(), player)) return false
+        if (!Combat.canEngage(pawn, target)) return false
+
+        // A retaliating NPC moves on its own turn. An idle one can move when first attacked.
+        if (pawn === npc || npc.getCombatTarget() == null) {
+            stepAside(npc, player)
+        }
+        return true
+    }
+
+    private fun stepAside(npc: Npc, player: Player) {
+        if (!npc.lock.canMove()) return
+        val size = npc.getSize()
+        val destination = Direction.NESW.firstNotNullOfOrNull { direction ->
+            val tile = npc.tile.step(direction)
+            tile.takeIf {
+                !overlaps(tile, size, player) &&
+                    world.canTraverse(npc.tile, direction, npc, size) &&
+                    world.players.none { overlaps(tile, size, it) } &&
+                    world.npcs.none { it !== npc && overlaps(tile, size, it) }
+            }
+        } ?: return
+        npc.walkRoute(ArrayDeque(listOf(destination)), StepType.NORMAL)
+    }
+
+    private fun overlaps(tile: Tile, size: Int, other: Pawn): Boolean {
+        val otherTile = other.tile
+        val otherSize = other.getSize()
+        return tile.height == otherTile.height &&
+            tile.x < otherTile.x + otherSize && otherTile.x < tile.x + size &&
+            tile.z < otherTile.z + otherSize && otherTile.z < tile.z + size
     }
 }

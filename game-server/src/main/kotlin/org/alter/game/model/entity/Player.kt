@@ -25,6 +25,8 @@ import org.alter.game.model.attr.CURRENT_SHOP_ATTR
 import org.alter.game.model.attr.LEVEL_UP_INCREMENT
 import org.alter.game.model.attr.LEVEL_UP_OLD_XP
 import org.alter.game.model.attr.LEVEL_UP_SKILL_ID
+import org.alter.game.model.attr.STARTER_CLASS_ATTR
+import org.alter.game.model.combat.Warrior
 import org.alter.game.model.container.ItemContainer
 import org.alter.game.model.container.key.*
 import org.alter.game.model.interf.InterfaceSet
@@ -159,6 +161,12 @@ open class Player(world: World) : Pawn(world) {
      * that is used on whatever revision you want.
      */
     var combatLevel = 3
+
+    val isWarrior: Boolean
+        get() = attr[STARTER_CLASS_ATTR] == Warrior.CLASS_NAME
+
+    val displayedCombatLevel: Int
+        get() = if (isWarrior && Warrior.hasMaxedCombatSkills(getSkills())) Warrior.MAXED_COMBAT_DISPLAY_LEVEL else combatLevel
 
     var gameMode = 0
 
@@ -497,11 +505,20 @@ open class Player(world: World) : Pawn(world) {
         skill: Int,
         xp: Double,
     ) {
+        // Combat skill progression is awarded explicitly by quests.
+        if (skill in SkillSet.ATTACK..SkillSet.MAGIC) {
+            return
+        }
+        val warrior = isWarrior
+        if (warrior && !Warrior.canTrain(skill)) {
+            return
+        }
         val oldXp = getSkills().getCurrentXp(skill)
         if (oldXp >= SkillSet.MAX_XP) {
             return
         }
-        val newXp = Math.min(SkillSet.MAX_XP.toDouble(), (oldXp + (xp * xpRate)))
+        val classMultiplier = if (warrior) Warrior.xpMultiplier(skill) else 1.0
+        val newXp = minOf(SkillSet.MAX_XP.toDouble(), oldXp + xp * xpRate * classMultiplier)
         /*
          * Amount of levels that have increased with the addition of [xp].
          */

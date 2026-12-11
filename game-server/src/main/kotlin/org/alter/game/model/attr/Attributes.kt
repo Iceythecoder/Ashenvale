@@ -35,6 +35,9 @@ val MEMBERS_EXPIRES_ATTR = AttributeKey<String>("members_expires")
  */
 val NEW_ACCOUNT_ATTR = AttributeKey<Boolean>()
 
+val STARTER_CLASS_PENDING_ATTR = AttributeKey<Boolean>("starter_class_pending")
+val STARTER_CLASS_ATTR = AttributeKey<String>("starter_class")
+
 /**
  * Indicates the last [Date.time] the player claimed a free bond (tradeable)
  *   Note| due to GSON/JSON limitation on types, storing [Long] as [String] instead

@@ -2,18 +2,19 @@ package org.alter.api
 
 import dev.openrune.cache.CacheManager.getEnum
 import org.alter.game.model.World
+import org.alter.game.model.skill.SkillSet
 
 /**
  * @author Tom <rspsmods@gmail.com>
  */
 object Skills {
-    const val ATTACK = 0
-    const val DEFENCE = 1
-    const val STRENGTH = 2
-    const val HITPOINTS = 3
-    const val RANGED = 4
-    const val PRAYER = 5
-    const val MAGIC = 6
+    const val ATTACK = SkillSet.ATTACK
+    const val DEFENCE = SkillSet.DEFENCE
+    const val STRENGTH = SkillSet.STRENGTH
+    const val HITPOINTS = SkillSet.HITPOINTS
+    const val RANGED = SkillSet.RANGED
+    const val PRAYER = SkillSet.PRAYER
+    const val MAGIC = SkillSet.MAGIC
     const val COOKING = 7
     const val WOODCUTTING = 8
     const val FLETCHING = 9

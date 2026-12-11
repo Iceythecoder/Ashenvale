@@ -1,0 +1,50 @@
+package org.alter.plugins.content.combat
+
+import org.alter.api.ext.message
+import org.alter.game.model.attr.AttributeKey
+import org.alter.game.model.entity.Npc
+import org.alter.game.model.entity.Pawn
+import org.alter.game.model.entity.Player
+import org.alter.game.model.timer.TimerKey
+import java.lang.ref.WeakReference
+
+internal object NormalNpcCombat {
+    private const val COMBAT_TIMEOUT = 17
+    private val lockTimer = TimerKey(resetOnDeath = true)
+    private val opponentKey = AttributeKey<WeakReference<Pawn>>(resetOnDeath = true)
+
+    fun canTarget(attacker: Pawn, target: Pawn): Boolean {
+        if (opponent(attacker)?.let { it !== target } == true) {
+            (attacker as? Player)?.message("You are already fighting another opponent.")
+            return false
+        }
+        if (opponent(target)?.let { it !== attacker } == true) {
+            (attacker as? Player)?.message("That opponent is already in combat.")
+            return false
+        }
+        return true
+    }
+
+    fun recordAttack(attacker: Pawn, target: Pawn) {
+        val normalPair = attacker is Player && target is Npc && target.id in NormalNpcList ||
+            attacker is Npc && attacker.id in NormalNpcList && target is Player
+        if (!normalPair) return
+        attacker.attr[opponentKey] = WeakReference(target)
+        target.attr[opponentKey] = WeakReference(attacker)
+        attacker.timers[lockTimer] = COMBAT_TIMEOUT
+        target.timers[lockTimer] = COMBAT_TIMEOUT
+    }
+
+    private fun opponent(pawn: Pawn): Pawn? {
+        if (!pawn.timers.has(lockTimer)) return null
+        val opponent = pawn.attr[opponentKey]?.get() ?: return null
+        if (!opponent.isAlive() || pawn.tile.height != opponent.tile.height ||
+            !opponent.timers.has(lockTimer) || opponent.attr[opponentKey]?.get() !== pawn
+        ) return null
+        return when (opponent) {
+            is Player -> opponent.takeIf { it.isOnline }
+            is Npc -> opponent.takeIf { it.isSpawned() }
+            else -> null
+        }
+    }
+}

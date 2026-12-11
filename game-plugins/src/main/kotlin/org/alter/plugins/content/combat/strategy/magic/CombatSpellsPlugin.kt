@@ -12,6 +12,7 @@ import org.alter.game.model.entity.Player
 import org.alter.game.plugin.KotlinPlugin
 import org.alter.game.plugin.PluginRepository
 import org.alter.plugins.content.combat.Combat
+import org.alter.plugins.content.combat.NormalNpcCombat
 import org.alter.plugins.content.magic.MagicSpells
 import org.alter.plugins.content.magic.SpellMetadata
 
@@ -51,6 +52,7 @@ class CombatSpellsPlugin(
     ) {
         val combatSpell = CombatSpell.values.firstOrNull { spell -> spell.id == spellMetadata.paramItem }
         if (combatSpell != null) {
+            if (!NormalNpcCombat.canTarget(player, pawn)) return
             player.attr[Combat.CASTING_SPELL] = combatSpell
             player.attack(pawn)
         } else {

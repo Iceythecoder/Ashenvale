@@ -89,15 +89,25 @@ suspend fun QueueTask.interfaceOptions(
     vararg options: String,
     title: String,
 ): Int {
-    player.openInterface(187, InterfaceDestination.MAIN_SCREEN)
-    player.runClientScript(CommonClientScripts.INTERFACE_MENU, title, options.joinToString("|"))
-    player.setInterfaceEvents(interfaceId = 187, component = 3, from = 0, to = options.size, setting = 1)
+    val menu = 187
+    val optionsComponent = 3
+    player.openInterface(menu, InterfaceDestination.MAIN_SCREEN)
+    player.runClientScript(CommonClientScripts.INTERFACE_MENU, title, options.joinToString("|"), 1)
+    player.setInterfaceEvents(menu, optionsComponent, options.indices, InterfaceEvent.PAUSE)
 
-    terminateAction = closeDialog(player)
-    waitReturnValue()
-    terminateAction!!(this)
-
-    return (requestReturnValue as? ResumePauseButton)?.sub ?: -1
+    terminateAction = {
+        if (player.isInterfaceVisible(menu)) player.closeInterface(menu)
+    }
+    wait {
+        val menuClosed = !player.isInterfaceVisible(menu)
+        val response = requestReturnValue as? ResumePauseButton
+        menuClosed ||
+            (response?.interfaceId == menu && response.componentId == optionsComponent && response.sub in options.indices)
+    }
+    val selection = if (player.isInterfaceVisible(menu)) (requestReturnValue as ResumePauseButton).sub else -1
+    terminateAction?.invoke(this)
+    terminateAction = null
+    return selection
 }
 
 /**

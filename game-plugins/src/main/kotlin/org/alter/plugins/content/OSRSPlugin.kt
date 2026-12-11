@@ -17,6 +17,7 @@ import org.alter.game.model.queue.*
 import org.alter.game.model.shop.*
 import org.alter.game.model.timer.*
 import org.alter.game.plugin.*
+import org.alter.plugins.content.interfaces.gameframe.tabs.skills.refreshClassSkillsTab
 
 class OSRSPlugin(
     r: PluginRepository,
@@ -25,6 +26,18 @@ class OSRSPlugin(
 ) : KotlinPlugin(r, world, server) {
 
     init {
+        setLevelUpLogic {
+            if (player.isWarrior && player.attr[LEVEL_UP_SKILL_ID]?.let(Skills::isCombat) == true) {
+                player.calculateAndSetCombatLevel()
+            }
+        }
+
+        chatChannelPanels.forEachIndexed { index, panel ->
+            onButton(InterfaceDestination.CLAN_CHAT.interfaceId, FIRST_CHAT_CHANNEL_TAB + index) {
+                player.openChatChannelPanel(panel)
+            }
+        }
+
         /**
          * Closing main modal for players.
          */
@@ -47,17 +60,10 @@ class OSRSPlugin(
          */
         onLogin {
             with(player) {
-                /**
-                 * @TODO Inspect, uhh seems that this logic is being repeated, not removing it yet as im unsure rn if it's needed or not
-                 */
-                // Skill-related logic.
-                calculateAndSetCombatLevel()
                 if (getSkills().getBaseLevel(Skills.HITPOINTS) < 10) {
                     getSkills().setBaseLevel(Skills.HITPOINTS, 10)
                 }
-                calculateAndSetCombatLevel()
                 sendWeaponComponentInformation()
-                sendCombatLevelText()
                 setInterfaceEvents(
                     interfaceId = 149,
                     component = 0,
@@ -82,7 +88,7 @@ class OSRSPlugin(
                         ),
                 )
                 player.openDefaultInterfaces()
-                setVarbit(Varbit.COMBAT_LEVEL_VARBIT, combatLevel)
+                calculateAndSetCombatLevel()
                 setVarbit(Varbit.CHATBOX_UNLOCKED, 1)
                 runClientScript(CommonClientScripts.INTRO_MUSIC_RESTORE)
                 if (getVarp(Varp.PLAYER_HAS_DISPLAY_NAME) == 0 && username.isNotBlank()) {
@@ -123,8 +129,17 @@ class OSRSPlugin(
     fun Player.openDefaultInterfaces() {
         openOverlayInterface(interfaces.displayMode)
         openModals(this)
+        if (isWarrior) refreshClassSkillsTab()
+        openChatChannelPanel(chatChannelPanels.first())
         setInterfaceEvents(interfaceId = 239, component = 3, range = 0..665, setting = 6) // enable music buttons
         initInterfaces(interfaces.displayMode)
+    }
+
+    private fun Player.openChatChannelPanel(interfaceId: Int) {
+        val parent = InterfaceDestination.CLAN_CHAT.interfaceId
+        if (interfaces.getInterfaceAt(parent, CHAT_CHANNEL_CONTENT) != interfaceId) {
+            openInterface(parent, CHAT_CHANNEL_CONTENT, interfaceId, type = 1)
+        }
     }
 
     fun openModals(
@@ -141,4 +156,11 @@ class OSRSPlugin(
         }
     }
 
+    private companion object {
+        const val FIRST_CHAT_CHANNEL_TAB = 2
+        const val CHAT_CHANNEL_CONTENT = 7
+
+        // Friends Chat, Clan, Guest Clan, and Grouping in revision 228.
+        val chatChannelPanels = listOf(7, 701, 702, 76)
+    }
 }

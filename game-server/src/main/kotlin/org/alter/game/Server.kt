@@ -134,6 +134,7 @@ class Server {
          * Load the file store.
          */
         individualStopwatch.reset().start()
+        dev.openrune.cache.tools.SquireItemPacking.pack(filestore)
         CacheManager.init(filestore, gameContext.revision)
         logger.info{"Loaded filestore from path ${filestore} in ${individualStopwatch.elapsed(TimeUnit.MILLISECONDS)}ms."}
 
