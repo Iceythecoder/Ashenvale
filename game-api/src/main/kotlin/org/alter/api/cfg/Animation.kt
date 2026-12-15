@@ -849,6 +849,8 @@ object Animation {
     const val GOBLIN_SPEAR_ATTACK = 163
     const val GOBLIN_SPEAR_STAB = 6199
     const val GOBLIN_STAFF_ATTACK = 6188
+    const val GOBLIN_STAFF_DEFEND = 6189
+    const val GOBLIN_STAFF_DEATH = 6190
     const val GOBLIN_WEAPON_ATTACK = 6185
     const val GODWARS_BOULDER_MOVE = 6985
     const val GODWARS_BOULDER_ROLLBACK = 6986

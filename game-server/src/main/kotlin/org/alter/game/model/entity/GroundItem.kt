@@ -43,6 +43,7 @@ class GroundItem private constructor(val item: Int, var amount: Int, internal va
 
     var timeUntilPublic = 0
     var timeUntilDespawn = 0
+    var staysPrivate = false
 
     internal val attr = EnumMap<ItemAttribute, Int>(ItemAttribute::class.java)
 

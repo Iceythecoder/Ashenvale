@@ -1,6 +1,5 @@
 package org.alter.game.task
 
-import net.rsprot.crypto.xtea.XteaKey
 import net.rsprot.protocol.game.outgoing.info.npcinfo.SetNpcUpdateOrigin
 import net.rsprot.protocol.game.outgoing.info.util.BuildArea
 import net.rsprot.protocol.game.outgoing.map.RebuildNormal
@@ -105,14 +104,18 @@ fun Player.playerPreSynchronizationTask() {
                                 zoneZ: Int,
                                 level: Int,
                             ): RebuildRegionZone? {
-                                val coord = InstancedChunkSet.getCoordinates(zoneX, zoneZ, level)
+                                val localX = zoneX - (instance.area.bottomLeftX shr 3)
+                                val localZ = zoneZ - (instance.area.bottomLeftY shr 3)
+                                val bounds = instance.chunks.regionSize * InstancedChunkSet.CHUNKS_PER_SQUARE
+                                if (localX !in 0 until bounds || localZ !in 0 until bounds) return null
+                                val coord = InstancedChunkSet.getCoordinates(localX, localZ, level)
                                 val chunk = instance.chunks.values[coord] ?: return null
                                 return RebuildRegionZone(
                                     chunk.zoneX,
                                     chunk.zoneZ,
                                     chunk.height,
                                     chunk.rot,
-                                    XteaKey.ZERO,
+                                    xteaService.provide(((chunk.zoneX shr 3) shl 8) or (chunk.zoneZ shr 3)),
                                 )
                             }
                         },

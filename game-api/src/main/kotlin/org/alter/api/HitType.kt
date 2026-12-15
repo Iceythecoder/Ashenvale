@@ -150,6 +150,7 @@ enum class HitType(val id: Int) {
     PRAYER_DRAIN_U(id = 62),
     PRAYER_DRAIN_U_T(id = 63),
     PRAYER_DRAIN_U_MAX(id = 64),
+    BURN(id = 74),
     ;
 
     companion object {

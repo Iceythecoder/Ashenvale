@@ -25,7 +25,9 @@ fun Pawn.moveTo(
     if (entityType.isNpc) {
         NpcInfo(this as Npc).teleport(height, x, y, true)
     } else if (entityType.isPlayer) {
-        (this as Player).avatar.extendedInfo.setTempMoveSpeed(127)
+        val player = this as Player
+        player.teleportCount++
+        player.avatar.extendedInfo.setTempMoveSpeed(127)
     }
 }
 

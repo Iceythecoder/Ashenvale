@@ -3,13 +3,16 @@ package org.alter.plugins.content.magic
 import dev.openrune.cache.CacheManager.getEnum
 import dev.openrune.cache.CacheManager.getItem
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
+import org.alter.api.EquipmentType
 import org.alter.api.Skills
 import org.alter.api.ext.getSpellbook
 import org.alter.api.ext.getVarbit
+import org.alter.api.ext.hasEquipped
 import org.alter.api.ext.message
 import org.alter.game.model.World
 import org.alter.game.model.entity.Player
 import org.alter.game.model.item.Item
+import org.alter.plugins.content.combat.strategy.magic.CombatSpell
 import org.alter.rscm.RSCM.getRSCM
 
 /**
@@ -57,20 +60,18 @@ object MagicSpells {
 
     fun canCast(
         p: Player,
-        lvl: Int,
-        items: List<Item>,
-        requiredBook: Int,
+        spell: SpellMetadata,
     ): Boolean {
-        if (requiredBook != -1 && p.getSpellbook().id != requiredBook) {
+        if (spell.spellbook != -1 && p.getSpellbook().id != spell.spellbook) {
             p.message("You can't cast this spell.")
             return false
         }
-        if (p.getSkills().getBaseLevel(Skills.MAGIC) < lvl) {
+        if (p.getSkills().getBaseLevel(Skills.MAGIC) < spell.lvl) {
             p.message("Your Magic level is not high enough for this spell.")
             return false
         }
-        if (p.getVarbit(INF_RUNES_VARBIT) == 0) {
-            for (item in items) {
+        if (!hasUnlimitedRunes(p, spell)) {
+            for (item in spell.items) {
                 if (p.inventory.getItemCount(item.id) < item.amount && p.equipment.getItemCount(item.id) < item.amount) {
                     p.message("You do not have enough ${item.getDef().name}s to cast this spell.")
                     return false
@@ -82,10 +83,10 @@ object MagicSpells {
 
     fun removeRunes(
         p: Player,
-        items: List<Item>,
+        spell: SpellMetadata,
     ) {
-        if (p.getVarbit(INF_RUNES_VARBIT) == 0) {
-            for (item in items) {
+        if (!hasUnlimitedRunes(p, spell)) {
+            for (item in spell.items) {
                 /*
                  * Do not remove staff item requirements.
                  */
@@ -96,6 +97,13 @@ object MagicSpells {
             }
         }
     }
+
+    private fun hasUnlimitedRunes(player: Player, spell: SpellMetadata): Boolean =
+        player.getVarbit(INF_RUNES_VARBIT) != 0 ||
+            (spell.paramItem in runeFreeStaffSpells &&
+                player.hasEquipped(EquipmentType.WEAPON, "item.novice_elemental_staff", "item.staff_of_unending_despair"))
+
+    private val runeFreeStaffSpells = setOf(CombatSpell.WIND_STRIKE.id, CombatSpell.WATER_STRIKE.id, CombatSpell.EARTH_STRIKE.id)
 
     fun isLoaded(): Boolean = metadata.isNotEmpty()
 

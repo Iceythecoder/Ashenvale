@@ -1,19 +1,41 @@
 package org.alter.plugins.content.combat
 
+import dev.openrune.cache.filestore.definition.data.ParamMapper
+import org.alter.api.EquipmentType
 import org.alter.api.HitType
 import org.alter.api.ProjectileType
 import org.alter.api.ext.hit
+import org.alter.api.ext.hasEquipped
 import org.alter.game.model.Tile
 import org.alter.game.model.attr.COMBAT_TARGET_FOCUS_ATTR
 import org.alter.game.model.combat.CombatClass
 import org.alter.game.model.combat.PawnHit
 import org.alter.game.model.entity.Pawn
+import org.alter.game.model.entity.Npc
 import org.alter.game.model.entity.Player
 import org.alter.game.model.entity.Projectile
 import org.alter.game.model.queue.QueueTask
 import org.alter.game.model.timer.ACTIVE_COMBAT_TIMER
 import org.alter.plugins.content.combat.formula.CombatFormula
+import org.alter.plugins.content.combat.strategy.MeleeCombatStrategy
 import java.lang.ref.WeakReference
+
+internal fun vampyreArmourBonus(attacker: Pawn, target: Pawn): Int {
+    if (attacker !is Player || target !is Npc) return 0
+    val definition = target.def
+    val name = definition.name.orEmpty().lowercase()
+    val vampyre = definition.params?.get(ParamMapper.npc.PRIMARY_SLAYER_CATEGORY) ==
+        ParamMapper.npc.SLAYER_CATEGORIES.VAMPYRES ||
+        "vampyre" in target.species || "vampyre" in name || "vampire" in name ||
+        MeleeCombatStrategy.isVampyreBoss(target)
+    if (!vampyre) return 0
+
+    var bonus = 0
+    if (attacker.hasEquipped(EquipmentType.HEAD, "item.full_helm_of_the_dark")) bonus += 250
+    if (attacker.hasEquipped(EquipmentType.CHEST, "item.protection_of_the_dark")) bonus += 250
+    if (attacker.hasEquipped(EquipmentType.LEGS, "item.greaves_of_the_dark")) bonus += 250
+    return bonus
+}
 
 /**
  * @author Tom <rspsmods@gmail.com>
@@ -61,7 +83,7 @@ fun Pawn.dealHit(
     val accuracy = formula.getAccuracy(this, target)
     val maxHit = formula.getMaxHit(this, target)
     val landHit = accuracy >= world.randomDouble()
-    return dealHit(target, maxHit, landHit, delay, onHit)
+    return dealHit(target, maxHit, landHit, delay, onHit = onHit)
 }
 
 fun Pawn.dealHit(
@@ -69,12 +91,20 @@ fun Pawn.dealHit(
     maxHit: Int,
     landHit: Boolean,
     delay: Int,
+    damageBonusPercent: Int = 0,
+    minHit: Int = 0,
+    transformDamage: (Int) -> Int = { it },
     onHit: (PawnHit) -> Unit = {},
 ): PawnHit {
     val hit =
         if (landHit) {
-            val hit = world.random(maxHit)
-            if (hit == maxHit && this@dealHit is Player) {
+            val baseHit = world.random(minHit..maxHit)
+            // Randomly round fractional damage so small hits get the full bonus on average.
+            val bonus = baseHit * (damageBonusPercent * 100 + vampyreArmourBonus(this, target))
+            val roundedBonus = bonus / 10_000 +
+                if (bonus % 10_000 > 0 && world.random(9_999) < bonus % 10_000) 1 else 0
+            val hit = transformDamage(baseHit + roundedBonus)
+            if (baseHit == maxHit && this@dealHit is Player) {
                 target.hit(damage = hit, type = HitType.HIT_MAX, delay = delay, attackersIndex = this.index) // maxhit type
             } else {
                 target.hit(damage = hit, delay = delay, attackersIndex = this.index)

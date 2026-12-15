@@ -1,7 +1,10 @@
 package org.alter.plugins.content.combat.strategy
 
+import org.alter.api.EquipmentType
+
 import org.alter.api.Skills
 import org.alter.api.WeaponType
+import org.alter.api.ext.hasEquipped
 import org.alter.api.ext.hasWeaponType
 import org.alter.api.ext.playSound
 import org.alter.game.model.combat.XpMode
@@ -19,6 +22,29 @@ import java.lang.IllegalStateException
  * @author Tom <rspsmods@gmail.com>
  */
 object MeleeCombatStrategy : CombatStrategy {
+    private val vampyreBossNames = setOf(
+        "count draynor",
+        "damien leucurte",
+        "dessous",
+        "kroy",
+        "ranis drakan",
+        "vanstrom klause",
+        "verzik vitur",
+    )
+    private val namedGoblins = setOf(
+        "general bentnoze",
+        "general wartface",
+        "grubfoot",
+        "oldak",
+        "sergeant grimspike",
+        "sergeant mossfists",
+        "sergeant slimetoes",
+        "sergeant steelwill",
+        "sergeant strongstack",
+        "wormbrain",
+        "zanik",
+    )
+
     override fun getAttackRange(pawn: Pawn): Int {
         if (pawn is Player) {
             val halberd = pawn.hasWeaponType(WeaponType.HALBERD)
@@ -64,12 +90,34 @@ object MeleeCombatStrategy : CombatStrategy {
         val maxHit = formula.getMaxHit(pawn, target)
         val landHit = accuracy >= world.randomDouble()
 
-        val damage = pawn.dealHit(target = target, maxHit = maxHit, landHit = landHit, delay = 1).hit.hitmarks.sumOf { it.damage }
+        val damage = pawn.dealHit(
+            target = target,
+            maxHit = maxHit,
+            landHit = landHit,
+            delay = 1,
+            damageBonusPercent = weaponDamageBonus(pawn, target),
+        ).hit.hitmarks.sumOf { it.damage }
 
         if (damage > 0 && pawn.entityType.isPlayer) {
             addCombatXp(pawn as Player, target, damage)
         }
     }
+
+    internal fun goblinDamageBonus(pawn: Pawn, target: Pawn): Int {
+        if (pawn !is Player || target !is Npc || !pawn.hasEquipped(EquipmentType.WEAPON, "item.goblin_destroyer")) return 0
+        val name = target.def.name?.lowercase() ?: return 0
+        return if ("goblin" in name || name in namedGoblins) 5 else 0
+    }
+
+    internal fun weaponDamageBonus(pawn: Pawn, target: Pawn): Int {
+        if (pawn is Player && target is Npc && pawn.hasEquipped(EquipmentType.WEAPON, "item.forgotten_vampire_slasher_t1")) {
+            return if (isVampyreBoss(target) || "vampyre" in target.species) 5 else 0
+        }
+        return goblinDamageBonus(pawn, target)
+    }
+
+    internal fun isVampyreBoss(target: Npc): Boolean =
+        target.def.name?.lowercase() in vampyreBossNames || "vampyre_boss" in target.species
 
     private fun addCombatXp(
         player: Player,

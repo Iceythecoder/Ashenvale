@@ -26,6 +26,7 @@ import org.alter.game.model.attr.LEVEL_UP_INCREMENT
 import org.alter.game.model.attr.LEVEL_UP_OLD_XP
 import org.alter.game.model.attr.LEVEL_UP_SKILL_ID
 import org.alter.game.model.attr.STARTER_CLASS_ATTR
+import org.alter.game.model.social.FriendsChat
 import org.alter.game.model.combat.Warrior
 import org.alter.game.model.container.ItemContainer
 import org.alter.game.model.container.key.*
@@ -164,6 +165,9 @@ open class Player(world: World) : Pawn(world) {
 
     val isWarrior: Boolean
         get() = attr[STARTER_CLASS_ATTR] == Warrior.CLASS_NAME
+
+    val isPriest: Boolean
+        get() = attr[STARTER_CLASS_ATTR] == "Priest"
 
     val displayedCombatLevel: Int
         get() = if (isWarrior && Warrior.hasMaxedCombatSkills(getSkills())) Warrior.MAXED_COMBAT_DISPLAY_LEVEL else combatLevel
@@ -480,6 +484,7 @@ open class Player(world: World) : Pawn(world) {
     internal open fun handleLogout() {
         interruptQueues()
         world.instanceAllocator.logout(this)
+        FriendsChat.leave(this)
         world.plugins.executeLogout(this)
         world.unregister(this)
         social.updateStatus(this)
@@ -501,6 +506,13 @@ open class Player(world: World) : Pawn(world) {
         }
     }
 
+    fun canTrainSkill(skill: Int): Boolean = when (attr[STARTER_CLASS_ATTR]) {
+        Warrior.CLASS_NAME -> Warrior.canTrain(skill)
+        "Hunter" -> skill != SkillSet.ATTACK && skill != SkillSet.STRENGTH && skill != SkillSet.MAGIC
+        "Mage", "Priest" -> skill != SkillSet.ATTACK && skill != SkillSet.STRENGTH && skill != SkillSet.RANGED
+        else -> true
+    }
+
     fun addXp(
         skill: Int,
         xp: Double,
@@ -510,7 +522,7 @@ open class Player(world: World) : Pawn(world) {
             return
         }
         val warrior = isWarrior
-        if (warrior && !Warrior.canTrain(skill)) {
+        if (!canTrainSkill(skill)) {
             return
         }
         val oldXp = getSkills().getCurrentXp(skill)
@@ -570,6 +582,9 @@ open class Player(world: World) : Pawn(world) {
      * true if the player is registered to a [PawnList].
      */
     val isOnline: Boolean get() = index > 0
+
+    var teleportCount: Long = 0
+        internal set
 
     /**
      * Default method to handle any incoming [Message]s that won't be

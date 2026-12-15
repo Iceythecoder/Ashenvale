@@ -15,10 +15,7 @@ internal object WarriorQuestItems {
                 increaseStrength()
                 recolour(20 to 4, 22 to 5, 272 to 6, 920 to 3, 937 to 7, 43057 to 5)
             },
-            load(1725).reward(31006, "Amulet of growing strength", "A symbol of a warrior's growing strength.").apply {
-                increaseStrength()
-                recolour(127 to 5, 5916 to 127, 4882 to 127)
-            },
+            growingStrengthAmulet(load),
             load(9006).reward(31007, "Squire's stompers", "Sturdy black boots made for an aspiring warrior.").apply {
                 params = params.orEmpty().filterKeys { it !in equipmentBonuses } + runeBootsBonuses
                 recolour(53 to 5, 61 to 7, 920 to 3, 5648 to 4, 6674 to 5, 7700 to 6)
@@ -51,14 +48,29 @@ internal object WarriorQuestItems {
                 increaseStrength()
                 recolour(61 to 33, 9152 to 7, 6032 to 11)
             },
-            load(26125).reward(31012, "Rapid Strike", "A reusable sigil that quickens your next ten attacks.").apply {
+            load(26125).reward(31012, "Rapid Strike", "A reusable sigil that unleashes five melee strikes in one burst.").apply {
                 params = emptyMap()
                 interfaceOptions = mutableListOf("Activate", null, null, null, "Drop")
                 dropOptionIndex = -2
                 subops = null
             },
+            load(6746).reward(31013, "Fang of the Dawn", "A black blade and crimson grip. Deals 5% more melee damage to vampyre bosses.").apply {
+                inventoryModel = VampireSlasherModels.INVENTORY
+                maleModel0 = VampireSlasherModels.EQUIPPED
+                femaleModel0 = VampireSlasherModels.EQUIPPED
+                val combatParams = equipmentBonuses + ParamMapper.item.ATTACK_RATE
+                params = params.orEmpty().filterKeys { it !in combatParams } +
+                    load(4587).params.orEmpty().filterKeys { it in combatParams }
+                recolour(-18368 to 14, 11200 to 8)
+            },
         )
     }
+
+    fun growingStrengthAmulet(load: (Int) -> ItemType): ItemType =
+        load(1725).reward(31006, "Amulet of growing strength", "A symbol of a warrior's growing strength.").apply {
+            increaseStrength()
+            recolour(127 to 5, 5916 to 127, 4882 to 127)
+        }
 
     private fun ItemType.reward(id: Int, name: String, examine: String) = apply {
         this.id = id

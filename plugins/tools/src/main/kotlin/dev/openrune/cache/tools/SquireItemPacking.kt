@@ -42,9 +42,22 @@ object SquireItemPacking {
                     if (variant.template == 1293) params = swordStats
                 }
             }
-            val updates = (starterItems + WarriorQuestItems.definitions(::definition)).mapNotNull { item ->
+            val flowingBloodItems = listOf(
+                FlowingBloodCape.definition(::definition),
+                FlowingBloodDeflector.definition(::definition),
+                FlowingBloodWarstompers.definition(::definition),
+                BloodTouchAmulet.definition(::definition),
+            ).onEach { item ->
+                item.params = item.params.orEmpty() + ArmourOfTheDark.wearRequirements
+            }
+            val updates = (starterItems + WarriorQuestItems.definitions(::definition) +
+                ArmourOfTheDark.definitions(::definition) + NoviceEquipment.definitions(::definition) +
+                BlessedNoviceEquipment.definitions(::definition) + flowingBloodItems + ArcaneQuestItems.definitions(::definition) +
+                UnholyPriestEquipment.definitions(::definition)).mapNotNull { item ->
                 val oldData = library.data(CONFIGS, ITEM, item.id)
-                check(oldData == null || decode(item.id, oldData).name == item.name) {
+                val oldName = oldData?.let { decode(item.id, it).name }
+                val renamedSlasher = item.id == 31013 && oldName == "Forgotten Vampire Slasher (T1)"
+                check(oldName == null || oldName == item.name || renamedSlasher) {
                     "Custom item ID ${item.id} is already in use"
                 }
                 val writer = BufferWriter(4096)
@@ -53,7 +66,19 @@ object SquireItemPacking {
                 if (oldData != null && oldData.contentEquals(data)) null else item.id to data
             }
             val modelsUpdated = GoblinDestroyerModels.pack(library)
-            if (updates.isNotEmpty() || modelsUpdated) {
+            val slasherModelsUpdated = VampireSlasherModels.pack(library)
+            val keybindsUpdated = KeybindSettingsPacking.pack(library)
+            val draynorVyrewatchUpdated = DraynorVyrewatchPacking.pack(library)
+            val goblinKingUpdated = GoblinKingPacking.pack(library)
+            val fangStanceUpdated = FangStancePacking.pack(library)
+            val petMountScriptsUpdated = PetMountScripts.pack(library)
+            val noviceSpellbookUpdated = NoviceStaffSpellbook.pack(library)
+            val bloodCapeUpdated = FlowingBloodCape.pack(library)
+            val feralFighterUpdated = FeralFighterEffects.pack(library)
+            val warstompersUpdated = FlowingBloodWarstompers.pack(library)
+            if (updates.isNotEmpty() || modelsUpdated || slasherModelsUpdated || keybindsUpdated || goblinKingUpdated || draynorVyrewatchUpdated ||
+                fangStanceUpdated || petMountScriptsUpdated || noviceSpellbookUpdated || bloodCapeUpdated || warstompersUpdated || feralFighterUpdated
+            ) {
                 updates.forEach { (id, data) -> archive.add(id, data) }
                 library.update()
             }

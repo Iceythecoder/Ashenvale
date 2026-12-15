@@ -199,7 +199,7 @@ value class Tile(val coordinate: Int) {
         fun fromRotatedHash(packed: Int): Tile {
             val x = ((packed shr 14) and 0x3FF) shl 3
             val z = ((packed shr 3) and 0x7FF) shl 3
-            val height = (packed shr 28) and 0x3
+            val height = (packed shr 24) and 0x3
             return Tile(x, z, height)
         }
 

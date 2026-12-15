@@ -5,6 +5,8 @@ import org.alter.game.model.attr.AttributeKey
 import org.alter.game.model.entity.Npc
 import org.alter.game.model.entity.Pawn
 import org.alter.game.model.entity.Player
+import org.alter.game.model.move.hasMoveDestination
+import org.alter.game.model.move.stopMovement
 import org.alter.game.model.timer.TimerKey
 import java.lang.ref.WeakReference
 
@@ -23,6 +25,16 @@ internal object NormalNpcCombat {
             return false
         }
         return true
+    }
+
+    fun engageMovingNpc(attacker: Player, npc: Npc) {
+        if (npc.id !in NormalNpcList || !npc.hasMoveDestination() || npc.getCombatTarget()?.isAlive() == true ||
+            !npc.lock.canAttack() || !Combat.canEngage(attacker, npc) || !canTarget(npc, attacker)
+        ) return
+
+        npc.stopMovement()
+        npc.attack(attacker)
+        if (npc.getCombatTarget() === attacker) recordAttack(attacker, npc)
     }
 
     fun recordAttack(attacker: Pawn, target: Pawn) {

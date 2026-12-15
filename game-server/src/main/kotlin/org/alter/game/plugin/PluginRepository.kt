@@ -577,6 +577,8 @@ class PluginRepository(
 
     internal var combatTargetCondition: (Pawn, Pawn) -> Boolean = { _, _ -> true }
 
+    internal var keybindSetting: (Player, Int, Int) -> Unit = { _, _, _ -> }
+
     fun bindCombat(plugin: Plugin.() -> Unit) {
         if (combatPlugin != null) {
             logger.error { "Combat plugin is already bound" }

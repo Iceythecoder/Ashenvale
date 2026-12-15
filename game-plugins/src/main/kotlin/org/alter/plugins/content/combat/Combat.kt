@@ -28,6 +28,7 @@ import java.lang.ref.WeakReference
  */
 object Combat {
     val CASTING_SPELL = AttributeKey<CombatSpell>()
+    val MANUAL_CAST = AttributeKey<Boolean>()
     val DAMAGE_DEAL_MULTIPLIER = AttributeKey<Double>()
     val DAMAGE_TAKE_MULTIPLIER = AttributeKey<Double>()
     val BOLT_ENCHANTMENT_EFFECT = AttributeKey<Boolean>()
@@ -37,6 +38,8 @@ object Combat {
 
     fun reset(pawn: Pawn) {
         pawn.attr.remove(COMBAT_TARGET_FOCUS_ATTR)
+        pawn.attr.remove(MANUAL_CAST)
+        pawn.attr.remove(CASTING_SPELL)
     }
 
     fun canAttack(
@@ -52,29 +55,34 @@ object Combat {
     ): Boolean =
         canEngage(pawn, target) &&
             NormalNpcCombat.canTarget(pawn, target) &&
-            (pawn !is Player || !pawn.isWarrior || hasAdjacentAttackTile(pawn, target)) &&
+            (!requiresAdjacentAttackTile(pawn, strategy) || hasAdjacentAttackTile(pawn, target)) &&
             strategy.canAttack(pawn, target)
 
-    fun hasAdjacentAttackTile(player: Player, target: Pawn): Boolean {
-        val source = player.tile
+    fun requiresAdjacentAttackTile(pawn: Pawn, strategy: CombatStrategy): Boolean =
+        pawn is Player && pawn.isWarrior ||
+            pawn is Npc && pawn.id in NormalNpcList && strategy === MeleeCombatStrategy
+
+    fun hasAdjacentAttackTile(pawn: Pawn, target: Pawn): Boolean {
+        val source = pawn.tile
         val destination = target.tile
         if (source.height != destination.height) return false
 
-        val size = target.getSize()
-        val nearestX = source.x.coerceIn(destination.x, destination.x + size - 1)
-        val nearestZ = source.z.coerceIn(destination.z, destination.z + size - 1)
-        if (kotlin.math.abs(source.x - nearestX) + kotlin.math.abs(source.z - nearestZ) != 1) return false
+        val sourceSize = pawn.getSize()
+        val targetSize = target.getSize()
+        val gapX = maxOf(0, destination.x - (source.x + sourceSize - 1), source.x - (destination.x + targetSize - 1))
+        val gapZ = maxOf(0, destination.z - (source.z + sourceSize - 1), source.z - (destination.z + targetSize - 1))
+        if (gapX + gapZ != 1) return false
 
-        return player.world.reachStrategy.reached(
-            flags = player.world.collision,
+        return pawn.world.reachStrategy.reached(
+            flags = pawn.world.collision,
             level = source.height,
             srcX = source.x,
             srcZ = source.z,
             destX = destination.x,
             destZ = destination.z,
-            destWidth = size,
-            destLength = size,
-            srcSize = player.getSize(),
+            destWidth = targetSize,
+            destLength = targetSize,
+            srcSize = sourceSize,
             locShape = -2,
         )
     }
@@ -86,16 +94,17 @@ object Combat {
         target: Pawn,
     ) {
         NormalNpcCombat.recordAttack(pawn, target)
-        pawn.timers[ATTACK_DELAY] = if (pawn is Player) RapidStrike.attackDelay(pawn) else CombatConfigs.getAttackDelay(pawn)
+        pawn.timers[ATTACK_DELAY] = CombatConfigs.getAttackDelay(pawn)
         target.timers[ACTIVE_COMBAT_TIMER] = 17 // 10,2 seconds
         pawn.attr[BOLT_ENCHANTMENT_EFFECT] = false
 
         pawn.attr[LAST_HIT_ATTR] = WeakReference(target)
         target.attr[LAST_HIT_BY_ATTR] = WeakReference(pawn)
 
-        if (pawn.attr.has(CASTING_SPELL) && pawn is Player && pawn.getVarbit(SELECTED_AUTOCAST_VARBIT) == 0) {
+        if (pawn is Player && pawn.attr.has(CASTING_SPELL) &&
+            (pawn.attr.has(MANUAL_CAST) || pawn.getVarbit(SELECTED_AUTOCAST_VARBIT) == 0)
+        ) {
             reset(pawn)
-            pawn.attr.remove(CASTING_SPELL)
         }
 
         if (target is Player && target.interfaces.getModal() != -1) {

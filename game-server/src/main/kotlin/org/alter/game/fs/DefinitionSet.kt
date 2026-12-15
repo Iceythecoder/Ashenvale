@@ -101,7 +101,7 @@ class DefinitionSet {
          * Apply the blocked tiles to the collision detection.
          */
         blocked.forEach { tile ->
-            world.chunks.getOrCreate(tile)
+            world.chunks.getOrCreate(tile).blockedTiles.add(tile)
             world.collision.add(tile.x, tile.z, tile.height, CollisionFlag.BLOCK_WALK)
         }
         /**

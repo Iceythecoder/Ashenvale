@@ -61,6 +61,21 @@ class Npc private constructor(val id: Int, world: World, val spawnTile: Tile) : 
      */
     var walkRadius = 0
 
+    /** Maximum distance this NPC may move from its spawn tile, including when chasing a target. */
+    var movementLeash: Int? = null
+
+    var movementArea: ((Tile) -> Boolean)? = null
+
+    var attackRatePercent = 100
+    private var attackDelayRemainder = 0
+
+    fun nextAttackDelay(): Int {
+        if (attackRatePercent == 100) return combatDef.attackSpeed
+        val delay = combatDef.attackSpeed * 100 + attackDelayRemainder
+        attackDelayRemainder = delay % attackRatePercent
+        return (delay / attackRatePercent).coerceAtLeast(1)
+    }
+
     /**
      * This flag indicates whether this npc can traverse water tiles.
      */

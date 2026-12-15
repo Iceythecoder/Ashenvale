@@ -3,6 +3,7 @@ package org.alter.game.message.handler
 import net.rsprot.protocol.game.incoming.messaging.MessagePublic
 import org.alter.game.message.MessageHandler
 import org.alter.game.model.entity.Client
+import org.alter.game.model.social.FriendsChat
 import org.alter.game.service.log.LoggerService
 
 /**
@@ -13,6 +14,10 @@ class MessagePublicHandler : MessageHandler<MessagePublic> {
         client: Client,
         message: MessagePublic,
     ) {
+        if (message.type == 2) {
+            FriendsChat.send(client, message.message)
+            return
+        }
         client.avatar.extendedInfo.setChat(
             message.colour,
             message.effect,

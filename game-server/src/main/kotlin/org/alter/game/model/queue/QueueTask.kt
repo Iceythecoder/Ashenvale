@@ -32,6 +32,9 @@ data class QueueTask(val ctx: Any, val priority: TaskPriority) : Continuation<Un
      */
     var terminateAction: ((QueueTask).() -> Unit)? = null
 
+    /** Cleanup that runs once when the task completes or is interrupted. */
+    var finishAction: (() -> Unit)? = null
+
     /**
      * The next [SuspendableStep], if any, that must be handled once a [SuspendableCondition]
      * returns [SuspendableCondition.resume] as true.
@@ -49,6 +52,7 @@ data class QueueTask(val ctx: Any, val priority: TaskPriority) : Continuation<Un
      */
     override fun resumeWith(result: Result<Unit>) {
         nextStep = null
+        finish()
         result.exceptionOrNull()?.let { e -> logger.error(e) { "Error with plugin!" } }
     }
 
@@ -73,6 +77,13 @@ data class QueueTask(val ctx: Any, val priority: TaskPriority) : Continuation<Un
         nextStep = null
         requestReturnValue = null
         terminateAction?.invoke(this)
+        finish()
+    }
+
+    private fun finish() {
+        val action = finishAction
+        finishAction = null
+        action?.invoke()
     }
 
     /**

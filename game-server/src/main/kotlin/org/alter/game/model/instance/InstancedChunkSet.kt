@@ -19,6 +19,9 @@ import org.alter.game.model.Tile
  */
 class InstancedChunkSet(val regionSize: Int, val values: Map<Int, InstancedChunk>) {
     companion object {
+        const val CHUNKS_PER_SQUARE = 8
+        const val TILES_PER_SQUARE = CHUNKS_PER_SQUARE * 8
+
         fun getCoordinates(
             x: Int,
             y: Int,

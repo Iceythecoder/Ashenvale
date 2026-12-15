@@ -1,7 +1,6 @@
 package org.alter.game.model.collision
 
 import org.alter.game.model.Tile
-import org.alter.game.model.region.Chunk
 import org.rsmod.routefinder.LineValidator
 import org.rsmod.routefinder.collision.CollisionFlagMap
 import org.rsmod.routefinder.loc.LocShapeConstants
@@ -33,12 +32,4 @@ fun LineValidator.rayCast(
     } else {
         hasLineOfWalk(start.height, start.x, start.z, target.x, target.z)
     }
-}
-
-/**
- * Extension stub function that will be used for setting a specific coordinate/height
- * to either impenetrable or not.
- */
-fun CollisionFlagMap.block(newChunk: Chunk, chunkH: Int, lx: Int, lz: Int, impenetrable: Boolean) {
-    // TODO impl this function.
 }

@@ -24,6 +24,8 @@ import org.alter.game.model.Hit.Hitmark
  * @author Tom <rspsmods@gmail.com>
  */
 class Hit private constructor(val hitmarks: List<Hitmark>, val hitbar: Hitbar?, val clientDelay: Int, var damageDelay: Int) {
+    var showHitsplats: Boolean = true
+
     /**
      * A list of actions that will be invoked upon this hit dealing damage
      * to whichever entity it may.

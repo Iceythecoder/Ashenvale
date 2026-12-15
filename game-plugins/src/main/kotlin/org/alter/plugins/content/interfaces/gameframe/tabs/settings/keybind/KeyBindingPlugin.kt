@@ -25,6 +25,20 @@ class KeyBindingPlugin(
 ) : KotlinPlugin(r, world, server) {
         
     init {
+        val settingsOrder = listOf(
+            Hotkey.COMBAT, Hotkey.PRAYERS, Hotkey.SETTINGS, Hotkey.SKILLS, Hotkey.MAGIC, Hotkey.EMOTES,
+            Hotkey.QUESTS, Hotkey.SOCIAL, Hotkey.CLAN_CHAT, Hotkey.INVENTORY, Hotkey.ACCOUNT_MANAGEMENT,
+            Hotkey.MUSIC, Hotkey.EQUIPMENT, Hotkey.LOG_OUT,
+        )
+        onLogin { KeyBinding.initialize(player) }
+        onKeybindSetting { character, setting, value ->
+            if (setting == 58 && value == 0) { // Revision 228's Restore default keybinds setting.
+                KeyBinding.restoreDefaults(character)
+            } else {
+                val hotkey = settingsOrder.getOrNull(setting - 16) ?: return@onKeybindSetting
+                KeyBinding.set(character, hotkey, value)
+            }
+        }
         /**
          * Set 'focused' hotkey.
          */
@@ -49,9 +63,7 @@ class KeyBindingPlugin(
          * Restore defaults.
          */
         onButton(interfaceId = 121, component = 104) {
-            Hotkey.values.forEach { hotkey ->
-                player.setVarbit(hotkey.varbit, hotkey.defaultValue)
-            }
+            KeyBinding.restoreDefaults(player)
         }
 
         onButton(interfaceId = 121, component = 103) {

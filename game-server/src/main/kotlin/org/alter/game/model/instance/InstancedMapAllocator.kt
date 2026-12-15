@@ -5,13 +5,12 @@ import org.alter.game.model.Area
 import org.alter.game.model.EntityType
 import org.alter.game.model.Tile
 import org.alter.game.model.World
-import org.alter.game.model.collision.block
-import org.alter.game.model.entity.DynamicObject
 import org.alter.game.model.entity.GameObject
 import org.alter.game.model.entity.Player
 import org.alter.game.model.entity.StaticObject
 import org.alter.game.model.move.moveTo
 import org.alter.game.model.region.Chunk
+import org.rsmod.routefinder.flag.CollisionFlag
 
 /**
  * A system responsible for allocating and de-allocating [InstancedMap]s.
@@ -46,19 +45,25 @@ class InstancedMapAllocator {
         configs: InstancedMapConfiguration,
     ): InstancedMap? {
         val area = VALID_AREA
-        val step = 64
+        val step = InstancedChunkSet.TILES_PER_SQUARE
 
         /*
          * The total amount of tiles that the new [InstancedMap] will occupy.
          */
-        val totalTiles = chunks.regionSize * Chunk.REGION_SIZE
+        val totalTiles = chunks.regionSize * InstancedChunkSet.TILES_PER_SQUARE
 
         for (x in area.bottomLeftX until area.topRightX step step) {
             for (y in area.bottomLeftY until area.topRightY step step) {
                 /*
                  * If a map is already allocated in [x,y], we move on.
                  */
-                if (maps.any { it.area.contains(x, y) || it.area.contains(x + totalTiles - 1, y + totalTiles - 1) }) {
+                if (x + totalTiles - 1 > area.topRightX || y + totalTiles - 1 > area.topRightY) continue
+                if (maps.any { map ->
+                        val existing = map.area
+                        x <= existing.topRightX && x + totalTiles - 1 >= existing.bottomLeftX &&
+                            y <= existing.topRightY && y + totalTiles - 1 >= existing.bottomLeftY
+                    }
+                ) {
                     continue
                 }
 
@@ -79,7 +84,7 @@ class InstancedMapAllocator {
         configs: InstancedMapConfiguration,
     ): InstancedMap =
         InstancedMap(
-            Area(x, y, x + chunks.regionSize * Chunk.REGION_SIZE, y + chunks.regionSize * Chunk.REGION_SIZE),
+            Area(x, y, x + chunks.regionSize * InstancedChunkSet.TILES_PER_SQUARE - 1, y + chunks.regionSize * InstancedChunkSet.TILES_PER_SQUARE - 1),
             chunks,
             configs.exitTile,
             configs.owner,
@@ -91,8 +96,8 @@ class InstancedMapAllocator {
         map: InstancedMap,
     ) {
         if (maps.remove(map)) {
-            removeCollision(world, map)
             world.removeAll(map.area)
+            removeCollision(world, map)
 
             /**
              * If the map is de-allocated, we want to move any players in the
@@ -138,9 +143,7 @@ class InstancedMapAllocator {
 
     internal fun cycle(world: World) {
         if (deallocationScanCycle++ == SCAN_MAPS_CYCLES) {
-            for (i in 0 until maps.size) {
-                val map = maps[i]
-
+            for (map in maps.toList()) {
                 /*
                  * If there's no players in the [map] area, we can de-allocate
                  * the map.
@@ -165,7 +168,7 @@ class InstancedMapAllocator {
         map: InstancedMap,
         bypassObjectChunkBounds: Boolean,
     ) {
-        val bounds = Chunk.CHUNKS_PER_REGION * map.chunks.regionSize
+        val bounds = InstancedChunkSet.CHUNKS_PER_SQUARE * map.chunks.regionSize
         val heights = Tile.TOTAL_HEIGHT_LEVELS
 
         val chunks = map.chunks.values
@@ -188,7 +191,7 @@ class InstancedMapAllocator {
                         val copyChunk = world.chunks.get(copyTile.chunkCoords, createIfNeeded = true)!!
 
                         copyChunk.getEntities<StaticObject>(EntityType.STATIC_OBJECT).forEach { obj ->
-                            if (obj.tile.height == chunkH && obj.tile.isInSameChunk(copyTile)) {
+                            if (obj.tile.height == copyTile.height && obj.tile.isInSameChunk(copyTile)) {
                                 val def = obj.getDef()
                                 val width = def.getRotatedWidth(obj)
                                 val length = def.getRotatedLength(obj)
@@ -197,7 +200,7 @@ class InstancedMapAllocator {
                                 val localZ = obj.tile.z % 8
 
                                 val newObj =
-                                    DynamicObject(
+                                    StaticObject(
                                         obj.id,
                                         obj.type,
                                         (obj.rot + chunk.rot) and 0x3,
@@ -217,17 +220,17 @@ class InstancedMapAllocator {
                         }
 
                         copyChunk.blockedTiles.forEach { tile ->
-                            if (tile.height == chunkH && tile.isInSameChunk(copyTile)) {
+                            if (tile.height == copyTile.height && tile.isInSameChunk(copyTile)) {
                                 val localX = tile.x % 8
                                 val localZ = tile.z % 8
                                 val local = baseTile.transformAndRotate(localX, localZ, chunk.rot)
-                                world.collision.block(newChunk, chunkH, local.x % 8, local.z % 8, impenetrable = true)
+                                world.collision.add(local.x, local.z, chunkH, CollisionFlag.BLOCK_WALK)
                             }
                         }
                     } else {
                         for (lx in 0 until Chunk.CHUNK_SIZE) {
                             for (lz in 0 until Chunk.CHUNK_SIZE) {
-                                world.collision.block(newChunk, chunkH, lx, lz, impenetrable = true)
+                                world.collision.add(baseTile.x + lx, baseTile.z + lz, chunkH, CollisionFlag.BLOCK_WALK)
                             }
                         }
                     }
@@ -240,12 +243,14 @@ class InstancedMapAllocator {
         world: World,
         map: InstancedMap,
     ) {
-        val regionCount = map.chunks.regionSize
-        val chunks = world.chunks
-
-        for (i in 0 until regionCount) {
-            val tile = map.area.bottomLeft.transform(i * Chunk.REGION_SIZE, i * Chunk.REGION_SIZE)
-            chunks.remove(tile.chunkCoords)
+        val area = map.area
+        for (x in area.bottomLeftX..area.topRightX step Chunk.CHUNK_SIZE) {
+            for (z in area.bottomLeftY..area.topRightY step Chunk.CHUNK_SIZE) {
+                world.chunks.remove(Tile(x, z).chunkCoords)
+                for (height in 0 until Tile.TOTAL_HEIGHT_LEVELS) {
+                    world.collision.deallocateIfPresent(x, z, height)
+                }
+            }
         }
     }
 
@@ -263,7 +268,7 @@ class InstancedMapAllocator {
          * [Instance support]: the amount of instances the world can support at a time,
          * assuming every map is 64x64 in size, which isn't always the case.
          */
-        private val VALID_AREA = Area(bottomLeftX = 6400, bottomLeftY = 0, topRightX = 9600, topRightY = 6400)
+        private val VALID_AREA = Area(bottomLeftX = 6400, bottomLeftY = 64, topRightX = 9599, topRightY = 6399)
 
         /**
          * The amount of game cycles that must go by before scanning the active

@@ -1,6 +1,8 @@
 package org.alter.game.info
 
 import org.alter.game.model.entity.Npc
+import org.alter.game.model.Tile
+import kotlin.math.atan2
 
 /**
  * @TODO Basically make all properties all within this block <-- Updated and etc and then send out everything out on next tick,
@@ -9,8 +11,20 @@ class NpcInfo(var npc: Npc) {
     var avatar = npc.avatar
     private val info = avatar.extendedInfo
 
+    fun setName(name: String) {
+        info.setNameChange(name)
+    }
+
     fun walk(x: Int, y: Int) {
         avatar.walk(x, y)
+    }
+
+    fun fastWalk(from: Tile, to: Tile) {
+        val direction = npc.lastFacingDirection
+        val angle = (atan2(-direction.getDeltaX().toDouble(), -direction.getDeltaZ().toDouble()) * 325.949).toInt() and 0x7ff
+        avatar.teleport(to.height, to.x, to.z, false)
+        info.setExactMove(from.x - to.x, from.z - to.z, 0, 0, 0, 30, angle)
+        if (npc.def.walkAnim != -1) info.setSequence(npc.def.walkAnim, 0)
     }
 
     fun setSpotAnim(

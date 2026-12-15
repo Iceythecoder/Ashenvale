@@ -32,6 +32,7 @@ class ItemMetadataService : Service {
         ParamMapper.item.SECONDARY_SKILL to ParamMapper.item.SECONDARY_LEVEL,
         ParamMapper.item.TERTIARY_SKILL to ParamMapper.item.TERTIARY_LEVEL,
         ParamMapper.item.QUATERNARY_SKILL to ParamMapper.item.QUATERNARY_LEVEL,
+        ParamMapper.item.FIFTH_SKILL to ParamMapper.item.FIFTH_LEVEL,
     )
 
     override fun init(
@@ -120,7 +121,7 @@ class ItemMetadataService : Service {
                         def.getValidatedParam(ParamMapper.item.RANGED_DEFENCE_BONUS),
                         def.getValidatedParam(ParamMapper.item.MELEE_STRENGTH),
                         def.getValidatedParam(ParamMapper.item.RANGED_STRENGTH_BONUS),
-                        def.getValidatedParam(ParamMapper.item.MAGIC_DAMAGE_STRENGTH) / 10,
+                        def.getValidatedParam(ParamMapper.item.MAGIC_DAMAGE_STRENGTH), // Tenths of a percent.
                         def.getValidatedParam(ParamMapper.item.PRAYER_BONUS),
                     )
 

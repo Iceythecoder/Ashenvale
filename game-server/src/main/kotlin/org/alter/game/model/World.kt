@@ -92,6 +92,8 @@ class World(val gameContext: GameContext, val devContext: DevContext) {
         srcSize: Int = 1,
     ): Boolean {
         val nextTile = source.step(direction)
+        if (pawn is Npc && pawn.movementArea?.invoke(nextTile) == false) return false
+        if (pawn is Npc && pawn.movementLeash?.let { nextTile.getDistance(pawn.spawnTile) > it } == true) return false
         val collisionFlags = collision[nextTile.x, nextTile.z, nextTile.height]
 
         return if (pawn is Npc && pawn.canSwim) {
@@ -276,13 +278,15 @@ class World(val gameContext: GameContext, val devContext: DevContext) {
 
             groundItem.currentCycle++
 
-            if (groundItem.isPublic() && groundItem.currentCycle >= gameContext.gItemDespawnDelay && groundItem.respawnCycles == -1) {
+            if ((groundItem.isPublic() || groundItem.staysPrivate) &&
+                groundItem.currentCycle >= gameContext.gItemDespawnDelay && groundItem.respawnCycles == -1
+            ) {
                 /*
                  * If the ground item is public and its cycle count has reached the
                  * despawn delay set by our game, we add it to our removal queue.
                  */
                 groundItemRemoval.add(groundItem)
-            } else if (!groundItem.isPublic() && groundItem.currentCycle >= gameContext.gItemPublicDelay) {
+            } else if (!groundItem.isPublic() && !groundItem.staysPrivate && groundItem.currentCycle >= gameContext.gItemPublicDelay) {
                 /*
                  * If the ground item is not public, but its cycle count has
                  * reached the public delay set by our game, we make it public.
@@ -404,8 +408,10 @@ class World(val gameContext: GameContext, val devContext: DevContext) {
     }
 
     fun remove(npc: Npc) {
-        npcs.remove(npc)
-        chunks.get(npc.tile)?.removeEntity(this, npc, npc.tile)
+        if (npc.index < 0 || !npcs.remove(npc)) return
+        val registeredTile = npc.lastChunkTile ?: npc.tile
+        chunks.get(registeredTile)?.removeEntity(this, npc, registeredTile)
+        network.npcAvatarFactory.release(npc.avatar)
     }
 
     fun spawn(obj: GameObject) {

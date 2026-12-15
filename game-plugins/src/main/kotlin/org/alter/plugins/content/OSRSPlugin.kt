@@ -129,7 +129,7 @@ class OSRSPlugin(
     fun Player.openDefaultInterfaces() {
         openOverlayInterface(interfaces.displayMode)
         openModals(this)
-        if (isWarrior) refreshClassSkillsTab()
+        refreshClassSkillsTab()
         openChatChannelPanel(chatChannelPanels.first())
         setInterfaceEvents(interfaceId = 239, component = 3, range = 0..665, setting = 6) // enable music buttons
         initInterfaces(interfaces.displayMode)
