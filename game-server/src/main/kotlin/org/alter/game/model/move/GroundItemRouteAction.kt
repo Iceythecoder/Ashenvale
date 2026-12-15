@@ -90,6 +90,7 @@ object GroundItemRouteAction {
             } else {
                 p.playSound(2582)
             }
+            if (add.completed == 0) return
 
             add.items.firstOrNull()?.let { item ->
                 item.item.attr.putAll(groundItem.attr)

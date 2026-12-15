@@ -500,6 +500,10 @@ abstract class KotlinPlugin(
      */
     fun setCombatLogic(logic: (Plugin).() -> Unit) = r.bindCombat(logic)
 
+    fun onKeybindSetting(logic: (Player, Int, Int) -> Unit) {
+        r.keybindSetting = logic
+    }
+
     fun setCombatTargetCondition(condition: (Pawn, Pawn) -> Boolean) {
         r.combatTargetCondition = condition
     }

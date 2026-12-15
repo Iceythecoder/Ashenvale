@@ -23,6 +23,11 @@ object EquipmentStats {
         slot: BonusSlot,
     ): String = formatBonus(p.getBonus(slot))
 
+    private fun formatMagicDamage(bonus: Double): String {
+        val value = bonus.toString().removeSuffix(".0")
+        return if (bonus < 0) value else "+$value"
+    }
+
     fun formatBonus(bonus: Int): String = if (bonus < 0) bonus.toString() else "+$bonus"
 
     fun sendBonuses(p: Player) {
@@ -77,7 +82,7 @@ object EquipmentStats {
             "Magic: ${formatBonus(this, BonusSlot.DEFENCE_MAGIC)}",
             "Melee STR: ${formatBonus(this.getStrengthBonus())}",
             "Ranged STR: ${formatBonus(this.getRangedStrengthBonus())}",
-            "Magic DMG: ${formatBonus(getMagicDamageBonus())}%",
+            "Magic DMG: ${formatMagicDamage(getMagicDamageBonus())}%",
             "Prayer: ${formatBonus(this.getPrayerBonus())}",
             "Undead: TODO",
             "Slayer: TODO"

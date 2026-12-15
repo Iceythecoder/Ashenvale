@@ -53,6 +53,7 @@ class CombatSpellsPlugin(
         val combatSpell = CombatSpell.values.firstOrNull { spell -> spell.id == spellMetadata.paramItem }
         if (combatSpell != null) {
             if (!NormalNpcCombat.canTarget(player, pawn)) return
+            player.attr[Combat.MANUAL_CAST] = true
             player.attr[Combat.CASTING_SPELL] = combatSpell
             player.attack(pawn)
         } else {

@@ -17,6 +17,8 @@ import net.runelite.client.util.Text;
 final class ObjectiveTrackerOverlay extends OverlayPanel {
     private static final int OBJECTIVE_VARP = 4647;
     private static final int COUNTS_VARP = 4612;
+    private static final int SECOND_OBJECTIVE_VARP = 4610;
+    private static final int SECOND_COUNTS_VARP = 4606;
     private static final int MARKER = 0x52000000;
     private static final int DEFAULT_WIDTH = 129;
 
@@ -36,10 +38,23 @@ final class ObjectiveTrackerOverlay extends OverlayPanel {
     @Override
     public Dimension render(Graphics2D graphics) {
         if (client.getGameState() != GameState.LOGGED_IN) return null;
-        int objective = client.getVarpValue(OBJECTIVE_VARP);
+        int width = opponentPanelWidth();
+        ProgressBarComponent first = objectiveBar(OBJECTIVE_VARP, COUNTS_VARP, graphics, width);
+        if (first == null) return null;
+
+        panelComponent.setPreferredSize(new Dimension(width, 0));
+        panelComponent.getChildren().add(TitleComponent.builder().text("Objective Tracker").build());
+        panelComponent.getChildren().add(first);
+        ProgressBarComponent second = objectiveBar(SECOND_OBJECTIVE_VARP, SECOND_COUNTS_VARP, graphics, width);
+        if (second != null) panelComponent.getChildren().add(second);
+        return super.render(graphics);
+    }
+
+    private ProgressBarComponent objectiveBar(int objectiveVarp, int countsVarp, Graphics2D graphics, int width) {
+        int objective = client.getVarpValue(objectiveVarp);
         if ((objective & 0xFF000000) != MARKER) return null;
 
-        int counts = client.getVarpValue(COUNTS_VARP);
+        int counts = client.getVarpValue(countsVarp);
         int required = counts >>> 16;
         int progress = counts & 0xFFFF;
         if (required == 0 || progress > required) return null;
@@ -58,10 +73,6 @@ final class ObjectiveTrackerOverlay extends OverlayPanel {
             return null;
         }
 
-        int width = opponentPanelWidth();
-        panelComponent.setPreferredSize(new Dimension(width, 0));
-        panelComponent.getChildren().add(TitleComponent.builder().text("Objective Tracker").build());
-
         String count = ": " + progress + "/" + required;
         String label = (name == null ? fallback : Text.removeTags(name)) + count;
         if (graphics.getFontMetrics().stringWidth(label) > width - 8) label = fallback + count;
@@ -73,8 +84,7 @@ final class ObjectiveTrackerOverlay extends OverlayPanel {
         bar.setCenterLabel(label);
         bar.setBackgroundColor(new Color(102, 15, 16, 230));
         bar.setForegroundColor(new Color(0, 146, 54, 230));
-        panelComponent.getChildren().add(bar);
-        return super.render(graphics);
+        return bar;
     }
 
     private int opponentPanelWidth() {

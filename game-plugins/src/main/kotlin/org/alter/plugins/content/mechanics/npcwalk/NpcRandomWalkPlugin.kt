@@ -37,7 +37,10 @@ class NpcRandomWalkPlugin(
                     val dest = start.transform(rx, rz)
 
                     // Only walk to destination if the chunk has previously been created.
-                    if (world.chunks.get(dest, createIfNeeded = false) != null) {
+                    if (npc.movementLeash?.let { start.getDistance(dest) > it } != true &&
+                        npc.movementArea?.invoke(dest) != false &&
+                        world.chunks.get(dest, createIfNeeded = false) != null
+                    ) {
                         npc.walkTo(dest)
                     }
                 }

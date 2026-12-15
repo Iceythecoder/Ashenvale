@@ -18,6 +18,7 @@ import org.alter.game.model.timer.*
 import org.alter.game.plugin.*
 import org.alter.plugins.content.combat.specialattack.SpecialAttacks
 import org.alter.plugins.content.interfaces.attack.AttackTab
+import org.alter.plugins.content.interfaces.attack.StaffAutocast
 import org.alter.plugins.content.interfaces.attack.AttackTab.ATTACK_STYLE_VARP
 import org.alter.plugins.content.interfaces.attack.AttackTab.ATTACK_TAB_INTERFACE_ID
 import org.alter.plugins.content.interfaces.attack.AttackTab.DISABLE_AUTO_RETALIATE_VARP
@@ -50,19 +51,33 @@ class AttackTabPlugin(
          * Attack style buttons
          */
         onButton(interfaceId = ATTACK_TAB_INTERFACE_ID, component = 5) {
+            StaffAutocast.clear(player)
             player.setVarp(ATTACK_STYLE_VARP, 0)
         }
 
         onButton(interfaceId = ATTACK_TAB_INTERFACE_ID, component = 9) {
+            StaffAutocast.clear(player)
             player.setVarp(ATTACK_STYLE_VARP, 1)
         }
 
         onButton(interfaceId = ATTACK_TAB_INTERFACE_ID, component = 13) {
+            StaffAutocast.clear(player)
             player.setVarp(ATTACK_STYLE_VARP, 2)
         }
 
         onButton(interfaceId = ATTACK_TAB_INTERFACE_ID, component = 17) {
+            StaffAutocast.clear(player)
             player.setVarp(ATTACK_STYLE_VARP, 3)
+        }
+
+        onButton(ATTACK_TAB_INTERFACE_ID, 22) {
+            StaffAutocast.open(player, defensive = false)
+        }
+        onButton(ATTACK_TAB_INTERFACE_ID, 27) {
+            StaffAutocast.open(player, defensive = true)
+        }
+        onButton(StaffAutocast.INTERFACE, StaffAutocast.SPELLS_COMPONENT) {
+            StaffAutocast.select(player, player.getInteractingSlot())
         }
 
         /**

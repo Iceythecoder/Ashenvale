@@ -26,6 +26,9 @@ object ParamMapper {
         val TERTIARY_LEVEL = 613
         val QUATERNARY_SKILL = 579
         val QUATERNARY_LEVEL = 614
+        // Alter-specific parameters for equipment that requires a fifth skill.
+        const val FIFTH_SKILL = 0xA17E01
+        const val FIFTH_LEVEL = 0xA17E02
     }
     object npc {
         const val STAB_ATTACK_BONUS = 0

@@ -20,7 +20,8 @@ import org.alter.game.model.queue.QueueTask
 import org.alter.game.plugin.KotlinPlugin
 import org.alter.game.plugin.PluginRepository
 import org.alter.plugins.content.combat.specialattack.SpecialAttacks
-import org.alter.plugins.content.combat.strategy.magic.CombatSpell
+import org.alter.plugins.content.combat.strategy.MeleeCombatStrategy
+import org.alter.plugins.content.interfaces.attack.StaffAutocast
 import org.alter.plugins.content.interfaces.attack.AttackTab
 import java.util.*
 
@@ -33,8 +34,10 @@ class CombatPlugin(
     init {
         setCombatTargetCondition(NormalNpcCombat::canTarget)
         setCombatLogic {
+            val attacker = pawn
             pawn.attr[COMBAT_TARGET_FOCUS_ATTR]?.get()?.let { target ->
                 pawn.facePawn(target)
+                if (attacker is Player && target is Npc) NormalNpcCombat.engageMovingNpc(attacker, target)
             }
             pawn.queue {
                 while (true) {
@@ -58,13 +61,17 @@ class CombatPlugin(
      */
     suspend fun cycle(pawn: Pawn, queue: QueueTask): Boolean {
         val target = pawn.getCombatTarget() ?: return false
+        if (pawn is Player && !pawn.attr.has(Combat.MANUAL_CAST)) {
+            val spell = StaffAutocast.selectedSpell(pawn)
+            if (spell == null) pawn.attr.remove(Combat.CASTING_SPELL) else pawn.attr[Combat.CASTING_SPELL] = spell
+        }
         val strategy = CombatConfigs.getCombatStrategy(pawn)
-        val warrior = (pawn as? Player)?.takeIf { it.isWarrior }
+        val adjacentOnly = Combat.requiresAdjacentAttackTile(pawn, strategy)
         var routeLogic = 1
         if (target != pawn.attr[FACING_PAWN_ATTR]?.get()) {
             return false
         }
-        if (!NormalNpcCombat.canTarget(pawn, target) || warrior != null && !Combat.canEngage(warrior, target)) {
+        if (!NormalNpcCombat.canTarget(pawn, target) || adjacentOnly && !Combat.canEngage(pawn, target)) {
             Combat.reset(pawn)
             pawn.resetFacePawn()
             return false
@@ -72,10 +79,10 @@ class CombatPlugin(
         if (handleNormalNpcOverlap(pawn, target)) {
             return true
         }
-        if (pawn.entityType.isNpc) {
-            routeLogic = (pawn as Npc).routeLogic
+        if (pawn is Npc && !adjacentOnly) {
+            routeLogic = pawn.routeLogic
         }
-        var reached = if (warrior != null) Combat.hasAdjacentAttackTile(warrior, target) else world.reachStrategy.reached(
+        var reached = if (adjacentOnly) Combat.hasAdjacentAttackTile(pawn, target) else world.reachStrategy.reached(
             flags = world.collision,
             level = pawn.tile.height,
             srcX = pawn.tile.x ,
@@ -141,7 +148,7 @@ class CombatPlugin(
                 }
             }
         }
-        if (warrior != null) {
+        if (adjacentOnly) {
             if (!reached) return true
             pawn.stopMovement()
         } else if (pawn.tile.getDistance(target.tile) <= strategy.getAttackRange(pawn) + target.getSize()) {
@@ -166,19 +173,16 @@ class CombatPlugin(
         }
         if (pawn is Player) {
             pawn.setVarp(Combat.PRIORITY_PID_VARP, target.index)
-            if (!pawn.attr.has(Combat.CASTING_SPELL) && pawn.getVarbit(Combat.SELECTED_AUTOCAST_VARBIT) != 0) {
-                val spell =
-                    CombatSpell.values.firstOrNull { it.autoCastId == pawn.getVarbit(Combat.SELECTED_AUTOCAST_VARBIT) }
-                if (spell != null) {
-                    pawn.attr[Combat.CASTING_SPELL] = spell
-                }
-            }
         }
         if (target != pawn.attr[FACING_PAWN_ATTR]?.get()) {
             return false
         }
         if (Combat.isAttackDelayReady(pawn)) {
             if (Combat.canAttack(pawn, target, strategy)) {
+                if (pawn is Player && strategy === MeleeCombatStrategy && RapidStrike.burst(pawn, target)) {
+                    Combat.postAttack(pawn, target)
+                    return true
+                }
                 if (pawn is Player && AttackTab.isSpecialEnabled(pawn) && pawn.getEquipment(EquipmentType.WEAPON) != null) {
                     AttackTab.disableSpecial(pawn)
                     if (SpecialAttacks.execute(pawn, target, world)) {

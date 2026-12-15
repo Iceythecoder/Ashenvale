@@ -12,15 +12,25 @@ if (!$jdk -or !(Test-Path "$jdk/bin/javac.exe")) {
 }
 if (!$jdk -or !(Test-Path "$jdk/bin/javac.exe")) { throw 'Set JAVA_HOME to a JDK with javac' }
 $build = Join-Path ([IO.Path]::GetTempPath()) ('alter-quest-outline-' + [guid]::NewGuid())
-$plugins = Join-Path $env:USERPROFILE '.runelite/sideloaded-plugins'
-New-Item -ItemType Directory -Force $build, $plugins | Out-Null
+New-Item -ItemType Directory -Force $build | Out-Null
 $sources = @(
     (Join-Path $PSScriptRoot 'QuestOutlinePlugin.java')
     (Join-Path $PSScriptRoot 'ObjectiveTrackerOverlay.java')
+    (Join-Path $PSScriptRoot 'RapidStrikeOverlay.java')
+    (Join-Path $PSScriptRoot 'LumbridgeHighlightOverlay.java')
+    (Join-Path $PSScriptRoot 'SigilCooldownOverlay.java')
+    (Join-Path $PSScriptRoot 'WarriorImpactOverlay.java')
 )
 & "$jdk/bin/javac.exe" --release 11 -cp ($clientJar, $apiJar, $guiceJar -join ';') -d $build @sources
 if ($LASTEXITCODE -ne 0) { throw 'Quest outline compilation failed' }
-$jar = Join-Path $plugins 'alter-quest-outline.jar'
+$jar = Join-Path $build 'alter-quest-outline.jar'
 & "$jdk/bin/jar.exe" --create --file $jar -C $build .
 if ($LASTEXITCODE -ne 0) { throw 'Quest outline packaging failed' }
-Write-Output "Installed $jar"
+# RSProx's patched RuneLite uses .rlcustom for its client data.
+foreach ($profile in '.rlcustom', '.runelite') {
+    $plugins = Join-Path $env:USERPROFILE "$profile/sideloaded-plugins"
+    New-Item -ItemType Directory -Force $plugins | Out-Null
+    $destination = Join-Path $plugins 'alter-quest-outline.jar'
+    Copy-Item -LiteralPath $jar -Destination $destination -Force
+    Write-Output "Installed $destination"
+}

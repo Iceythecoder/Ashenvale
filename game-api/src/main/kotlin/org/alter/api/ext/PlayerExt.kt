@@ -896,7 +896,7 @@ fun Player.getStrengthBonus(): Int = equipmentBonuses[10]
 
 fun Player.getRangedStrengthBonus(): Int = equipmentBonuses[11]
 
-fun Player.getMagicDamageBonus(): Int = equipmentBonuses[12]
+fun Player.getMagicDamageBonus(): Double = equipmentBonuses[12] / 10.0
 
 fun Player.getPrayerBonus(): Int = equipmentBonuses[13]
 

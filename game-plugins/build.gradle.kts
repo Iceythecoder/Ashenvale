@@ -8,6 +8,7 @@ dependencies {
     implementation(rootProject.project.libs.rsprot)
     implementation(rootProject.projects.plugins.filestore)
     implementation(rootProject.projects.plugins.rscm)
+    implementation(rootProject.projects.plugins.tools)
     implementation(lib.routefinder)
 }
 

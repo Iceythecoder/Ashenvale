@@ -61,6 +61,8 @@ abstract class Pawn(val world: World) : Entity() {
      * The current directions that this pawn is moving.
      */
     internal var steps: MovementQueue.StepDirection? = null
+    var lastWalkStep: Tile? = null
+        internal set
 
     /**
      * The last [Direction] this pawn was facing.
@@ -216,6 +218,7 @@ abstract class Pawn(val world: World) : Entity() {
      * Initiate combat with [target].
      */
     fun attack(target: Pawn) {
+        if (!lock.canAttack()) return
         if (!world.plugins.combatTargetCondition(this, target)) return
         resetInteractions()
         interruptQueues()
@@ -293,7 +296,7 @@ abstract class Pawn(val world: World) : Entity() {
                     }
                     if (entityType.isNpc) {
                         val npc = this as Npc
-                        NpcInfo(npc).addHitMark(
+                        if (hit.showHitsplats) NpcInfo(npc).addHitMark(
                             sourceIndex = hitmark.attackerIndex,
                             selfType = hitmark.type,
                             value = hitmark.damage,
@@ -309,7 +312,7 @@ abstract class Pawn(val world: World) : Entity() {
                         )
                     } else if (entityType.isPlayer) {
                         val player = this as Player
-                        player.avatar.extendedInfo.addHitMark(
+                        if (hit.showHitsplats) player.avatar.extendedInfo.addHitMark(
                             sourceIndex = hitmark.attackerIndex,
                             selfType = hitmark.type,
                             value = hitmark.damage,

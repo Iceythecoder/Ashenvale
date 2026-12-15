@@ -96,7 +96,7 @@ object CombatConfigs {
 
     fun getAttackDelay(pawn: Pawn): Int {
         if (pawn is Npc) {
-            return pawn.combatDef.attackSpeed
+            return pawn.nextAttackDelay()
         }
 
         if (pawn is Player) {

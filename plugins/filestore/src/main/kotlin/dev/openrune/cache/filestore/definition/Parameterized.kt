@@ -24,6 +24,8 @@ interface Parameterized {
 
     fun writeParameters(writer: Writer) {
         params?.let { params ->
+            // The game client cannot look up parameters in a zero-entry table.
+            if (params.isEmpty()) return
             writer.writeByte(249)
             writer.writeByte(params.size)
             params.forEach { (id, value) ->

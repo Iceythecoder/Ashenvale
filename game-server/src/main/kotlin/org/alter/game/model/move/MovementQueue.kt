@@ -26,6 +26,7 @@ class MovementQueue(val pawn: Pawn) {
      * A [Deque] of steps.
      */
     private val steps: Deque<Step> = ArrayDeque()
+    private var longerFastWalk = false
 
     /**
      * If any step is queued.
@@ -41,6 +42,7 @@ class MovementQueue(val pawn: Pawn) {
 
     fun clear() {
         steps.clear()
+        longerFastWalk = false
     }
 
     fun addStep(
@@ -102,6 +104,11 @@ class MovementQueue(val pawn: Pawn) {
      * @TODO Add support for crawling. And have rule-set implemented for npc travel
      */
     fun cycle() {
+        pawn.lastWalkStep = null
+        if (pawn is Npc && steps.peek()?.type == StepType.FAST_WALK) {
+            fastWalk(pawn)
+            return
+        }
         var next = steps.poll()
         val pathSize = steps.size
         if (next != null) {
@@ -114,12 +121,14 @@ class MovementQueue(val pawn: Pawn) {
                 (pawn.world.canTraverse(tile, walkDirection, pawn))
             ) {
                 tile = next.tile
+                pawn.lastWalkStep = tile
                 pawn.lastFacingDirection = walkDirection
                 val running =
                     when (next.type) {
                         StepType.NORMAL -> pawn.isRunning()
                         StepType.FORCED_RUN -> true
                         StepType.FORCED_WALK -> false
+                        StepType.FAST_WALK -> false
                     }
                 if (running) {
                     next = steps.poll()
@@ -150,6 +159,25 @@ class MovementQueue(val pawn: Pawn) {
                 }
             }
         }
+    }
+
+    private fun fastWalk(npc: Npc) {
+        val start = npc.tile
+        val budget = if (longerFastWalk) 3 else 2
+        longerFastWalk = !longerFastWalk
+        for (i in 0 until budget) {
+            val step = steps.peek() ?: break
+            if (step.type != StepType.FAST_WALK) break
+            val direction = Direction.between(npc.tile, step.tile)
+            if (direction == Direction.NONE || !npc.world.canTraverse(npc.tile, direction, npc)) {
+                clear()
+                break
+            }
+            steps.remove()
+            npc.tile = step.tile
+            npc.lastFacingDirection = direction
+        }
+        if (npc.tile != start) NpcInfo(npc).fastWalk(start, npc.tile)
     }
     private fun addStep(
         current: Tile,
@@ -186,5 +214,6 @@ class MovementQueue(val pawn: Pawn) {
         NORMAL,
         FORCED_WALK,
         FORCED_RUN,
+        FAST_WALK,
     }
 }

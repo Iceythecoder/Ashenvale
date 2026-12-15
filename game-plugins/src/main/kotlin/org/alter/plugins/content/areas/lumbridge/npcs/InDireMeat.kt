@@ -21,23 +21,30 @@ internal object InDireMeat {
     private const val GATHERING = 1
     private const val HANDED_IN = 2
     private const val COMPLETE = 3
-    private const val TUTOR = "npc.melee_combat_tutor"
     private const val BEEF = "item.raw_beef"
     private val stage = AttributeKey<Int>("in_dire_meat_stage")
     private val lastCount = AttributeKey<Int>()
+    private val arcaneRewardsGranted = AttributeKey<Boolean>("in_dire_meat_arcane_rewards_granted")
+
+    private fun arcaneRewards(player: Player) = mapOf(
+        (if (player.isPriest) "item.blessing_of_the_arcane_growth_white" else "item.blessing_of_the_arcane_growth_blue") to
+            "Blessing of the arcane growth",
+        "item.ring_of_the_lost_arcane" to "Ring of the lost arcane",
+    )
     private val rewards = mapOf(
         "item.blessing_of_growing_strength" to "Blessing of growing strength",
         "item.ring_of_the_growing_strength" to "Ring of the growing strength",
     )
 
     suspend fun talk(dialog: QueueTask, player: Player) = with(dialog) {
-        val tutor = getRSCM(TUTOR)
+        val tutor = player.lumbridgeQuestTutorId()
+        val rank = if (player.isWarrior) "Squire" else "recruit"
         when (player.attr[stage]) {
             null -> {
-                chatNpc(player, "Ah, Squire! Just the person I was looking for. Lumbridge Castle is in dire need of meat, and I have a task for you.", tutor)
+                chatNpc(player, "Ah, $rank! Just the person I was looking for. Lumbridge Castle is in dire need of meat, and I have a task for you.", tutor)
                 chatNpc(player, "Head over to the nearby cow field, slay ten cows and bring me ten pieces of raw beef. Let's put your training to good use!", tutor)
                 if (options(player, "Leave it to me!", "Maybe another time.", title = "Accept In dire meat!?") != 1 ||
-                    !player.isWarrior || player.attr.has(stage)
+                    !player.hasLumbridgeQuestPath || player.attr.has(stage)
                 ) return@with
                 player.attr[stage] = GATHERING
                 save(player)
@@ -47,15 +54,15 @@ internal object InDireMeat {
             GATHERING -> {
                 val remaining = REQUIRED_BEEF - beefCount(player)
                 if (remaining > 0) {
-                    chatNpc(player, "How's the hunt coming along, Squire? Have you gathered the meat for the castle?", tutor)
+                    chatNpc(player, "How's the hunt coming along, $rank? Have you gathered the meat for the castle?", tutor)
                     chatPlayer(player, "Not yet. I'm still gathering the meat.")
                     chatNpc(player, "You still need $remaining more pieces of raw beef. Return to me when you have all ten.", tutor)
                     return@with
                 }
-                chatNpc(player, "Welcome back, Squire! Have you brought the meat for the castle?", tutor)
+                chatNpc(player, "Welcome back, $rank! Have you brought the meat for the castle?", tutor)
                 chatPlayer(player, "Yes! I've brought the ten pieces of raw beef you requested.")
                 if (options(player, "Yes, here you go.", "Not right now.", title = "Hand over 10 pieces of raw beef?") != 1 ||
-                    !player.isWarrior || player.attr[stage] != GATHERING
+                    !player.hasLumbridgeQuestPath || player.attr[stage] != GATHERING
                 ) return@with
                 val removed = player.inventory.remove(BEEF, REQUIRED_BEEF, assureFullRemoval = true)
                 if (removed.completed != REQUIRED_BEEF) {
@@ -68,31 +75,68 @@ internal object InDireMeat {
                 completeQuest(this, player, tutor)
             }
             HANDED_IN -> completeQuest(this, player, tutor)
-            COMPLETE -> chatNpc(player, "The castle has its supplies. Well done, Warrior.", tutor)
+            COMPLETE -> {
+                grantMissingArcaneRewards(player)
+                ThosePeskyGoblins.talk(this, player)
+            }
         }
     }
 
     private suspend fun completeQuest(dialog: QueueTask, player: Player, tutor: Int) = with(dialog) {
-        chatNpc(player, "Goodjob Warrior! Now we can feed the fellow warriors of the castle and raise our forces against those pesky goblins!", tutor)
-        if (!player.isWarrior || player.attr[stage] != HANDED_IN) return@with
-        if (player.inventory.freeSlotCount < rewards.size) {
+        val rank = if (player.isWarrior) "Warrior" else "recruit"
+        chatNpc(player, "Good job, $rank! Now we can feed the fellow warriors of the castle and raise our forces against those pesky goblins!", tutor)
+        if (!player.hasLumbridgeQuestPath || player.attr[stage] != HANDED_IN) return@with
+        val questRewards = if (player.isWarrior) rewards else arcaneRewards(player)
+        if (player.inventory.freeSlotCount < questRewards.size) {
             player.message("You need two free inventory spaces to claim your rewards.")
             return@with
         }
-        rewards.keys.map { getRSCM(it) }.forEach { player.inventory.add(it) }
+        questRewards.keys.map { getRSCM(it) }.forEach { player.inventory.add(it) }
         player.attr[stage] = COMPLETE
+        if (!player.isWarrior) player.attr[arcaneRewardsGranted] = true
         save(player)
         refreshInterface(player)
-        ProveYourWorthPlugin.showCompletion(player, TITLE, rewards.values.toList())
+        ProveYourWorthPlugin.showCompletion(player, TITLE, questRewards.values.toList())
+    }
+
+    fun grantMissingArcaneRewards(player: Player) {
+        if (!player.hasLumbridgeQuestPath || player.isWarrior || !isComplete(player) || player.attr[arcaneRewardsGranted] == true) return
+        val missing = arcaneRewards(player).keys.map { getRSCM(it) }.filter { id ->
+            !player.inventory.contains(id) && !player.bank.contains(id) && !player.equipment.contains(id)
+        }
+
+        if (missing.size > player.inventory.freeSlotCount + player.bank.freeSlotCount) {
+            player.message("Make room in your inventory or bank and speak to the Magic Tutor to claim your arcane rewards.")
+            return
+        }
+
+        var banked = false
+        for (id in missing) {
+            if (player.inventory.freeSlotCount > 0) {
+                player.inventory.add(id)
+            } else {
+                player.bank.add(id)
+                banked = true
+            }
+        }
+        player.attr[arcaneRewardsGranted] = true
+        save(player)
+        if (missing.isNotEmpty()) {
+            player.message(if (banked) "Your arcane rewards were delivered. Check your inventory and bank." else "You received your In dire meat! arcane rewards.")
+        }
     }
 
     fun updateTracker(player: Player) {
-        if (player.attr[stage] != GATHERING || !player.isWarrior) return
+        if (player.attr[stage] != GATHERING || !player.hasLumbridgeQuestPath) return
         if (player.attr[lastCount] != beefCount(player)) refreshInterface(player)
         player.timers[trackerTimer] = 1
     }
 
     fun refreshInterface(player: Player) {
+        if (isComplete(player)) {
+            ThosePeskyGoblins.refreshInterface(player)
+            return
+        }
         val progress = if (player.attr[stage] == HANDED_IN) REQUIRED_BEEF else beefCount(player)
         val status = when (player.attr[stage]) {
             null -> QuestIndicator.Status.AVAILABLE
@@ -111,11 +155,14 @@ internal object InDireMeat {
         } else {
             player.timers.remove(trackerTimer)
         }
-        QuestIndicator.update(player, getRSCM(TUTOR), status)
+        QuestIndicator.update(player, player.lumbridgeQuestTutorId(), status)
     }
+
+    fun isComplete(player: Player): Boolean = player.attr[stage] == COMPLETE
 
     fun resetProgress(player: Player) {
         player.attr.remove(stage)
+        player.attr.remove(arcaneRewardsGranted)
         player.attr.remove(lastCount)
         player.timers.remove(trackerTimer)
     }

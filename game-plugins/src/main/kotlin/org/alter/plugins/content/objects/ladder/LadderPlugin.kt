@@ -16,6 +16,7 @@ import org.alter.game.model.queue.*
 import org.alter.game.model.shop.*
 import org.alter.game.model.timer.*
 import org.alter.game.plugin.*
+import org.alter.plugins.content.areas.lumbridge.LumbridgeInstance
 
 class LadderPlugin(
     r: PluginRepository,
@@ -84,10 +85,10 @@ class LadderPlugin(
         /**Trapdoors.*/
 
         onObjOption("object.trapdoor_14880", option = "climb-down") {
-            player.moveTo(3210, 9616, 0)
+            if (!LumbridgeInstance.useCellarAccess(player, goDown = true)) player.moveTo(3210, 9616, 0)
         }
         onObjOption("object.ladder_17385", option = "climb-up") {
-            player.moveTo(3210, 3216, 0)
+            if (!LumbridgeInstance.useCellarAccess(player, goDown = false)) player.moveTo(3210, 3216, 0)
         }
     }
 

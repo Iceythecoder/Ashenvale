@@ -18,6 +18,7 @@ import org.alter.game.model.queue.*
 import org.alter.game.model.shop.*
 import org.alter.game.model.timer.*
 import org.alter.game.plugin.*
+import org.alter.plugins.content.interfaces.attack.StaffAutocast
 
 class EquipmentPlugin(
     r: PluginRepository,
@@ -29,10 +30,13 @@ class EquipmentPlugin(
         for (equipment in EquipmentType.values) {
             onEquipToSlot(equipment.id) {
                 if (equipment == EquipmentType.WEAPON) {
+                    StaffAutocast.clear(player)
                     player.sendWeaponComponentInformation()
                 }
             }
         }
+
+        onUnequipFromSlot(EquipmentType.WEAPON.id) { StaffAutocast.clear(player) }
 
         bind_unequip(EquipmentType.HEAD, child = 15)
         bind_unequip(EquipmentType.CAPE, child = 16)

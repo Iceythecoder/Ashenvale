@@ -3361,5 +3361,24 @@
     "defensiveAnim" : 10656,
     "defensiveSound" : 2696,
     "blockAnim" : 430
+  },
+  "177" : {
+    "name" : "bas.fang_of_the_dawn",
+    "walkAnim" : 819,
+    "runAnim" : 824,
+    "readyAnim" : 15004,
+    "turnAnim" : 823,
+    "walkAnimBack" : 820,
+    "walkAnimLeft" : 821,
+    "walkAnimRight" : 822,
+    "accurateAnim" : 390,
+    "accurateSound" : 2500,
+    "aggressiveAnim" : 390,
+    "aggressiveSound" : 2500,
+    "controlledAnim" : 386,
+    "controlledSound" : 2501,
+    "defensiveAnim" : 390,
+    "defensiveSound" : 2500,
+    "blockAnim" : 388
   }
 }
