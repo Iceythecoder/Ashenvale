@@ -125,6 +125,7 @@ class PetMountsPlugin(repository: PluginRepository, world: World, server: Server
         state.follower?.let(world::remove)
         state.follower = null
         state.mounted = true
+        player.ridingPet = true
         state.lastOwnerTile = player.tile
         state.teleportCount = player.teleportCount
         broadcast(player, pet.npc)
@@ -138,11 +139,13 @@ class PetMountsPlugin(repository: PluginRepository, world: World, server: Server
             return
         }
         state.mounted = false
+        player.ridingPet = false
         state.follower = spawnFollower(player, state.pet)
         broadcast(player, 0)
     }
 
     private fun dismiss(player: Player) {
+        player.ridingPet = false
         val state = active.remove(player) ?: return
         state.follower?.let(world::remove)
         broadcast(player, 0)
@@ -160,7 +163,7 @@ class PetMountsPlugin(repository: PluginRepository, world: World, server: Server
         state.lastOwnerTile = player.tile
         if (state.mounted && (!permitted(player) || state.teleportCount != player.teleportCount ||
                 previous.height != player.tile.height ||
-                abs(previous.x - player.tile.x) > 2 || abs(previous.z - player.tile.z) > 2)
+                abs(previous.x - player.tile.x) > 4 || abs(previous.z - player.tile.z) > 4)
         ) {
             dismount(player)
         }

@@ -16,4 +16,5 @@ internal object NormalNpcList {
         setOf(DraynorVyrewatchPacking.SCOUT, DraynorVyrewatchPacking.RAMPAGER, DraynorVyrewatchPacking.TANK)
 
     operator fun contains(npcId: Int): Boolean = npcId in ids
+    fun usesHumanPanic(npcId: Int): Boolean = npcId in townspeople
 }

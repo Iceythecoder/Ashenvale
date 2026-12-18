@@ -1,5 +1,7 @@
 package org.alter.plugins.content.areas.lumbridge.npcs
 
+import org.alter.plugins.content.combat.WarriorLifesteal
+
 import org.alter.api.Spellbook
 import org.alter.api.ext.chatNpc
 import org.alter.api.ext.hasSpellbook
@@ -60,6 +62,7 @@ class LumbridgeGuidePlugin(
             val character = player
             if (character.attr[STARTER_CLASS_ATTR] == "Priest") character.setSpellbook(Spellbook.NORMAL)
             character.attr.remove(STARTER_CLASS_ATTR)
+            WarriorLifesteal.reset(character)
             character.attr[STARTER_CLASS_PENDING_ATTR] = true
             character.resetSkillLevels()
             character.calculateAndSetCombatLevel()
@@ -97,6 +100,7 @@ class LumbridgeGuidePlugin(
             }
             if (player is Client) PlayerSaving.savePlayer(player)
             player.message("You chose the $chosenClass class.")
+            if (player.isWarrior) player.message("Warrior passive: heal for 3.5% of the damage dealt by basic melee attacks.")
         }
     }
 

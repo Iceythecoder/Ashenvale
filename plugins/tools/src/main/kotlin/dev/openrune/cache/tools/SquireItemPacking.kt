@@ -53,7 +53,8 @@ object SquireItemPacking {
             val updates = (starterItems + WarriorQuestItems.definitions(::definition) +
                 ArmourOfTheDark.definitions(::definition) + NoviceEquipment.definitions(::definition) +
                 BlessedNoviceEquipment.definitions(::definition) + flowingBloodItems + ArcaneQuestItems.definitions(::definition) +
-                UnholyPriestEquipment.definitions(::definition)).mapNotNull { item ->
+                UnholyPriestEquipment.definitions(::definition) + FortifiedPaladinEquipment.definitions(::definition) +
+                CrimsonEclipseEquipment.definitions(::definition)).mapNotNull { item ->
                 val oldData = library.data(CONFIGS, ITEM, item.id)
                 val oldName = oldData?.let { decode(item.id, it).name }
                 val renamedSlasher = item.id == 31013 && oldName == "Forgotten Vampire Slasher (T1)"

@@ -234,6 +234,7 @@ abstract class Pawn(val world: World) : Entity() {
     }
 
     fun addHit(hit: Hit) {
+        if (!lock.canBeAttacked()) return
         pendingHits.add(hit)
     }
 
@@ -275,6 +276,10 @@ abstract class Pawn(val world: World) : Entity() {
      * Handle a single cycle for [pendingHits].
      */
     fun hitsCycle() {
+        if (!lock.canBeAttacked()) {
+            clearHits()
+            return
+        }
         val hitIterator = pendingHits.iterator()
         iterator@ while (hitIterator.hasNext()) {
             if (isDead()) {
@@ -291,6 +296,10 @@ abstract class Pawn(val world: World) : Entity() {
             if (!hit.cancelCondition()) {
                 for (hitmark in hit.hitmarks) {
                     val hp = getCurrentHp()
+                    if (hitmark.damage > 0 && timers.has(DIVINE_COVENANT_TIMER)) {
+                        val reduction = hitmark.damage * (attr[DIVINE_COVENANT_REDUCTION_ATTR] ?: 0)
+                        hitmark.damage -= reduction / 100 + if (world.random(99) < reduction % 100) 1 else 0
+                    }
                     if (hitmark.damage > hp) {
                         hitmark.damage = hp
                     }

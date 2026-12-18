@@ -13,6 +13,7 @@ import org.alter.game.model.entity.AreaSound
 import org.alter.game.model.entity.Npc
 import org.alter.game.model.entity.Pawn
 import org.alter.game.model.entity.Player
+import org.alter.game.model.move.hasMoveDestination
 import org.alter.game.model.queue.QueueTask
 import org.alter.game.model.timer.ACTIVE_COMBAT_TIMER
 import org.alter.game.model.timer.ATTACK_DELAY
@@ -21,6 +22,7 @@ import org.alter.plugins.content.combat.strategy.MagicCombatStrategy
 import org.alter.plugins.content.combat.strategy.MeleeCombatStrategy
 import org.alter.plugins.content.combat.strategy.RangedCombatStrategy
 import org.alter.plugins.content.combat.strategy.magic.CombatSpell
+import org.alter.plugins.content.interfaces.attack.AttackTab
 import java.lang.ref.WeakReference
 
 /**
@@ -146,20 +148,13 @@ object Combat {
                     target.attack(pawn)
                 }
             } else if (target is Player) {
-                val strategy = CombatConfigs.getCombatStrategy(target)
-                val attackRange = strategy.getAttackRange(target)
-                if (/** target.getVarp(AttackTab.DISABLE_AUTO_RETALIATE_VARP) == 0 && */ target.getCombatTarget() != pawn && target.tile.isWithinRadius(pawn.tile, attackRange)) {
+                if (target.getVarp(AttackTab.DISABLE_AUTO_RETALIATE_VARP) == 0 &&
+                    !target.hasMoveDestination() &&
+                    target.getCombatTarget()?.let { canEngage(target, it) } != true &&
+                    canEngage(target, pawn)
+                ) {
                     target.attack(pawn)
-                } /**
-                    * @TODO Auto Retaliate
-                    */
-                    //else {
-                  //  val route = target.pathToRange(pawn)
-                  //  target.queue(TaskPriority.WEAK) {
-                  //      println("From here 124")
-                  //      awaitArrivalRanged(route, attackRange)
-                  //  }
-               // }
+                }
             }
         }
     }
@@ -275,7 +270,7 @@ object Combat {
         }
 
         if (target is Npc) {
-            if (!target.isSpawned()) {
+            if (!target.isSpawned() || !target.lock.canBeAttacked()) {
                 return false
             }
             if (!target.isAttackable || target.combatDef.hitpoints == -1) {

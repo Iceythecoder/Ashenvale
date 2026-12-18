@@ -35,6 +35,7 @@ val FORCE_DISCONNECTION_TIMER = TimerKey()
  * Timer key set when frozen.
  */
 val FROZEN_TIMER = TimerKey()
+val OFFENSIVE_CHARGE_ROOT = TimerKey(resetOnDeath = true)
 
 /**
  * Timer key set when stunned.
@@ -55,6 +56,8 @@ val ANTIFIRE_TIMER = TimerKey()
  * Timer key for the delay in between a pawn's attack.
  */
 val ATTACK_DELAY = TimerKey()
+val SPELL_MOVEMENT_SLOW = TimerKey(resetOnDeath = true)
+val DIVINE_COVENANT_TIMER = TimerKey(resetOnDeath = true)
 
 /**
  * Timer key for delay in between drinking potions.

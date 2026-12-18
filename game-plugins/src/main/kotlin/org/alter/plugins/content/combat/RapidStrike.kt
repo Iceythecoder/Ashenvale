@@ -46,6 +46,7 @@ internal object RapidStrike {
         player.attr.remove(armed)
         SigilCooldowns.reset(player, cooldown)
         VampyricBleed.reset(player)
+        OffensiveCharge.reset(player)
     }
 
     fun burst(player: Player, target: Pawn): Boolean {

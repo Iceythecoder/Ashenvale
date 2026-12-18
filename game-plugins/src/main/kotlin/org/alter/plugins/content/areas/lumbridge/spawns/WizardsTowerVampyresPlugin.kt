@@ -16,7 +16,16 @@ class WizardsTowerVampyresPlugin(
     server: Server,
 ) : KotlinPlugin(repository, world, server) {
     init {
-        val juvenile = NpcCombatDef.DEFAULT.copy(
+        spawnGroup(JUVENILE, juvenileTiles)
+        spawnGroup(FERAL, feralTiles)
+    }
+
+    companion object {
+        const val JUVENILE = "npc.vampyre_juvenile_4436"
+        const val FERAL = "npc.feral_vampyre_3237"
+        private const val COW_RESPAWN_TICKS = 45
+
+        private val juvenileCombat = NpcCombatDef.DEFAULT.copy(
             attack = 22,
             strength = 24,
             defence = 1,
@@ -28,7 +37,7 @@ class WizardsTowerVampyresPlugin(
             bonuses = defenceBonuses(-15),
             species = setOf("vampyre"),
         )
-        val feral = juvenile.copy(
+        private val feralCombat = juvenileCombat.copy(
             attack = 24,
             strength = 26,
             hitpoints = 55,
@@ -36,28 +45,13 @@ class WizardsTowerVampyresPlugin(
             bonuses = defenceBonuses(-5),
         )
 
-        spawnGroup(JUVENILE, juvenileTiles, juvenile, 115)
-        spawnGroup(FERAL, feralTiles, feral, 125)
-    }
-
-    private fun spawnGroup(name: String, tiles: Set<Tile>, combat: NpcCombatDef, attackRate: Int) {
-        onNpcSpawn(name) {
-            if (npc.spawnTile in tiles) {
-                npc.combatDef = combat
-                combat.bonuses.forEachIndexed { index, bonus -> npc.equipmentBonuses[index] = bonus }
-                npc.setCurrentHp(combat.hitpoints)
-                npc.respawns = true
-                npc.attackRatePercent = attackRate
-                npc.movementArea = ::isOnIsland
-            }
+        fun configureCombat(npc: Npc, feral: Boolean) {
+            val combat = if (feral) feralCombat else juvenileCombat
+            npc.combatDef = combat
+            combat.bonuses.forEachIndexed { index, bonus -> npc.equipmentBonuses[index] = bonus }
+            npc.setCurrentHp(combat.hitpoints)
+            npc.attackRatePercent = if (feral) 125 else 115
         }
-        for (tile in tiles) spawnNpc(name, tile, walkRadius = 20)
-    }
-
-    companion object {
-        const val JUVENILE = "npc.vampyre_juvenile_4436"
-        const val FERAL = "npc.feral_vampyre_3237"
-        private const val COW_RESPAWN_TICKS = 45
 
         fun isTowerSpawn(npc: Npc): Boolean =
             npc.spawnTile in juvenileTiles || npc.spawnTile in feralTiles
@@ -78,5 +72,16 @@ class WizardsTowerVampyresPlugin(
             Tile(3116, 3151), Tile(3119, 3153), Tile(3122, 3156), Tile(3123, 3159),
             Tile(3121, 3162), Tile(3120, 3166), Tile(3117, 3169),
         )
+    }
+
+    private fun spawnGroup(name: String, tiles: Set<Tile>) {
+        onNpcSpawn(name) {
+            if (npc.spawnTile in tiles) {
+                configureCombat(npc, name == FERAL)
+                npc.respawns = true
+                npc.movementArea = ::isOnIsland
+            }
+        }
+        for (tile in tiles) spawnNpc(name, tile, walkRadius = 20)
     }
 }

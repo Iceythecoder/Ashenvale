@@ -14,6 +14,7 @@ import org.alter.game.model.entity.Pawn
 import org.alter.game.model.entity.Player
 import org.alter.plugins.content.combat.Combat
 import org.alter.plugins.content.combat.CombatConfigs
+import org.alter.plugins.content.combat.WarriorLifesteal
 import org.alter.plugins.content.combat.dealHit
 import org.alter.plugins.content.combat.formula.MeleeCombatFormula
 import java.lang.IllegalStateException
@@ -96,6 +97,9 @@ object MeleeCombatStrategy : CombatStrategy {
             landHit = landHit,
             delay = 1,
             damageBonusPercent = weaponDamageBonus(pawn, target),
+            onHit = { applied ->
+                if (pawn is Player) WarriorLifesteal.apply(pawn, target, applied.hit.hitmarks.sumOf { it.damage })
+            },
         ).hit.hitmarks.sumOf { it.damage }
 
         if (damage > 0 && pawn.entityType.isPlayer) {

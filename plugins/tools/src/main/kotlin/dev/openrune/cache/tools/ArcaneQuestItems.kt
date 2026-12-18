@@ -28,6 +28,13 @@ internal object ArcaneQuestItems {
         sigil(load(26125), 31038, "Arcane destruction", "Empowers your next cast with three destructive bolts."),
         sigil(load(26125), 31039, "Divine flash heal", "Empowers your next cast with three healing bolts."),
         sigil(load(26125), 31040, "Vampyric Bleed", "Replays your last Rapid Strike's damage over six hits."),
+        sigil(load(26125), 31050, "Offensive Charge", "Charge up to ten tiles and root your target."),
+        sigil(load(26125), 31064, "Ice Blizzard", "Slow and damage enemies in a five-by-five area."),
+        sigil(load(26125), 31065, "Dragon's Breath", "Burn enemies in a four-tile cone."),
+        sigil(load(26125), 31066, "Arcane Implosion", "Draw enemies into a volatile singularity."),
+        sigil(load(26125), 31067, "Consecration", "Bless ground to heal allies and damage enemies."),
+        sigil(load(26125), 31068, "Divine Radiance", "Release a burst of healing and holy damage."),
+        sigil(load(26125), 31069, "Divine Covenant", "Protect your party before releasing a holy explosion."),
     )
 
     private fun sigil(item: ItemType, id: Int, name: String, description: String) =

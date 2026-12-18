@@ -6,8 +6,12 @@ import org.alter.game.model.World
 import org.alter.game.plugin.KotlinPlugin
 import org.alter.game.plugin.PluginRepository
 import org.alter.plugins.content.combat.ArcaneSigil
+import org.alter.plugins.content.combat.MageAreaAbilities
+import org.alter.plugins.content.combat.GroundSpellTarget
+import org.alter.plugins.content.combat.PriestAreaAbilities
 import org.alter.plugins.content.combat.RapidStrike
 import org.alter.plugins.content.combat.SigilCooldowns
+import org.alter.plugins.content.combat.OffensiveCharge
 import org.alter.plugins.content.combat.VampyricBleed
 
 class RapidStrikePlugin(
@@ -16,8 +20,20 @@ class RapidStrikePlugin(
     server: Server,
 ) : KotlinPlugin(repository, world, server) {
     init {
-        onLogin { SigilCooldowns.sync(player) }
+        onItemOption("item.offensive_charge", option = 2) { OffensiveCharge.activate(player) }
+        onLogin {
+            GroundSpellTarget.cancel(player)
+            SigilCooldowns.sync(player)
+        }
+        onPlayerPreDeath { GroundSpellTarget.cancel(player) }
+        onTimer(GroundSpellTarget.timeout) { GroundSpellTarget.cancel(player, clearTimeout = false) }
         onTimer(SigilCooldowns.inventoryRefresh) { SigilCooldowns.sync(player) }
+        for (ability in MageAreaAbilities.entries) {
+            onItemOption(ability.item, option = 2) { ability.activate(player) }
+        }
+        for (ability in PriestAreaAbilities.entries) {
+            onItemOption(ability.item, option = 2) { ability.activate(player) }
+        }
         for (sigil in ArcaneSigil.entries) {
             onItemOption(sigil.item, option = 2) { sigil.activate(player) }
         }
