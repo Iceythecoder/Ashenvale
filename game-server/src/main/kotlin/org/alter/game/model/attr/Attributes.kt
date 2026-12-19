@@ -1,5 +1,6 @@
 package org.alter.game.model.attr
 
+import org.alter.game.model.Tile
 import org.alter.game.model.container.ItemTransaction
 import org.alter.game.model.entity.*
 import org.alter.game.model.item.Item
@@ -37,6 +38,8 @@ val NEW_ACCOUNT_ATTR = AttributeKey<Boolean>()
 
 val STARTER_CLASS_PENDING_ATTR = AttributeKey<Boolean>("starter_class_pending")
 val STARTER_CLASS_ATTR = AttributeKey<String>("starter_class")
+val GROUND_TARGET_ATTR = AttributeKey<(Tile) -> Boolean>(resetOnDeath = true)
+val DIVINE_COVENANT_REDUCTION_ATTR = AttributeKey<Int>(resetOnDeath = true)
 
 /**
  * Indicates the last [Date.time] the player claimed a free bond (tradeable)

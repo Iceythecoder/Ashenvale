@@ -19,6 +19,9 @@ $sources = @(
     (Join-Path $PSScriptRoot 'RapidStrikeOverlay.java')
     (Join-Path $PSScriptRoot 'LumbridgeHighlightOverlay.java')
     (Join-Path $PSScriptRoot 'SigilCooldownOverlay.java')
+    (Join-Path $PSScriptRoot 'AbilityCooldownBar.java')
+    (Join-Path $PSScriptRoot 'AbilityHotkeys.java')
+    (Join-Path $PSScriptRoot 'MageGroundTargetOverlay.java')
     (Join-Path $PSScriptRoot 'WarriorImpactOverlay.java')
 )
 & "$jdk/bin/javac.exe" --release 11 -cp ($clientJar, $apiJar, $guiceJar -join ';') -d $build @sources

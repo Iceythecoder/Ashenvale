@@ -32,6 +32,8 @@ class CombatPlugin(
 ) : KotlinPlugin(r, world, server) {
 
     init {
+        onGlobalNpcSpawn { NormalNpcLeash.onSpawn(npc) }
+        onTimer(NormalNpcLeash.monitor) { NormalNpcLeash.check(npc) }
         setCombatTargetCondition(NormalNpcCombat::canTarget)
         setCombatLogic {
             val attacker = pawn
@@ -61,6 +63,7 @@ class CombatPlugin(
      */
     suspend fun cycle(pawn: Pawn, queue: QueueTask): Boolean {
         val target = pawn.getCombatTarget() ?: return false
+        if (pawn is Player && OffensiveCharge.tryCharge(pawn, target)) return false
         if (pawn is Player && !pawn.attr.has(Combat.MANUAL_CAST)) {
             val spell = StaffAutocast.selectedSpell(pawn)
             if (spell == null) pawn.attr.remove(Combat.CASTING_SPELL) else pawn.attr[Combat.CASTING_SPELL] = spell

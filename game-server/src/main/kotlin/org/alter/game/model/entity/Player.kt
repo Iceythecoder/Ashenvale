@@ -156,6 +156,7 @@ open class Player(world: World) : Pawn(world) {
     var skullIcon = -1
 
     var runEnergy = 10000.00 // 100.0
+    var ridingPet = false
 
     /**
      * The current combat level. This must be set externally by a login plugin

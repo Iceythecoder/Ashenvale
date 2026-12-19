@@ -8,6 +8,7 @@ import org.alter.game.Server
 import org.alter.game.model.World
 import org.alter.game.model.attr.AttributeKey
 import org.alter.game.model.attr.KILLER_ATTR
+import org.alter.game.model.attr.STARTER_CLASS_ATTR
 import org.alter.game.model.entity.Client
 import org.alter.game.model.entity.Npc
 import org.alter.game.model.entity.Player
@@ -259,7 +260,16 @@ class ShadowsOverDraynorPlugin(repository: PluginRepository, world: World, serve
             ArmourReward(item, name, AttributeKey("shadows_over_draynor_granted_${item.removePrefix("item.")}"))
         }
 
-        private fun armourRewardsFor(player: Player) = if (player.isPriest) priestArmourRewards else armourRewards
+        private val hunterArmourRewards = listOf("helm", "chestplate", "tassets", "boots", "vambraces").map { piece ->
+            ArmourReward("item.crimson_eclipse_$piece", "Crimson Eclipse $piece",
+                AttributeKey("shadows_over_draynor_granted_crimson_eclipse_$piece"))
+        }
+
+        private fun armourRewardsFor(player: Player) = when {
+            player.attr[STARTER_CLASS_ATTR] == "Hunter" -> hunterArmourRewards
+            player.isPriest -> priestArmourRewards
+            else -> armourRewards
+        }
         private val completionShown = AttributeKey<Boolean>("shadows_over_draynor_completion_shown")
 
         fun isComplete(player: Player): Boolean = player.attr[stage] == Stage.COMPLETE
@@ -271,7 +281,7 @@ class ShadowsOverDraynorPlugin(repository: PluginRepository, world: World, serve
             player.attr.remove(stage)
             player.attr.remove(feralKills)
             player.attr.remove(juvenileKills)
-            (armourRewards + priestArmourRewards).forEach { player.attr.remove(it.granted) }
+            (armourRewards + priestArmourRewards + hunterArmourRewards).forEach { player.attr.remove(it.granted) }
             player.attr.remove(completionShown)
             if (player.interfaces.getModal() == JOURNAL) player.closeInterface(JOURNAL)
         }

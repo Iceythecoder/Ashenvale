@@ -93,7 +93,11 @@ class World(val gameContext: GameContext, val devContext: DevContext) {
     ): Boolean {
         val nextTile = source.step(direction)
         if (pawn is Npc && pawn.movementArea?.invoke(nextTile) == false) return false
-        if (pawn is Npc && pawn.movementLeash?.let { nextTile.getDistance(pawn.spawnTile) > it } == true) return false
+        if (pawn is Npc && pawn.movementLeash?.let { radius ->
+                val distance = nextTile.getDistance(pawn.spawnTile)
+                distance > radius && distance >= source.getDistance(pawn.spawnTile)
+            } == true
+        ) return false
         val collisionFlags = collision[nextTile.x, nextTile.z, nextTile.height]
 
         return if (pawn is Npc && pawn.canSwim) {

@@ -14,6 +14,8 @@ class DamageMap {
 
     operator fun get(pawn: Pawn): DamageStack? = map[pawn]
 
+    fun clear() = map.clear()
+
     fun add(
         pawn: Pawn,
         damage: Int,
